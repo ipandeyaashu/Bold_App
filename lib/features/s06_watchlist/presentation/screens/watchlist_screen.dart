@@ -41,7 +41,7 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
                   child: ChoiceChip(
                     label: Text(_watchlists[index]),
                     selected: isSelected,
-                    selectedColor: AppColors.primaryBullish.withOpacity(0.2),
+                    selectedColor: AppColors.primaryBullish.withValues(alpha:0.2),
                     backgroundColor: AppColors.surface,
                     labelStyle: TextStyle(
                       color: isSelected ? AppColors.primaryBullish : AppColors.secondaryText,

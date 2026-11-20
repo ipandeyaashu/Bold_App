@@ -19,7 +19,7 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 28,
-                  backgroundColor: AppColors.primaryBullish.withOpacity(0.2),
+                  backgroundColor: AppColors.primaryBullish.withValues(alpha:0.2),
                   child: const Text('AP', style: TextStyle(color: AppColors.primaryBullish, fontWeight: FontWeight.bold, fontSize: 18)),
                 ),
                 const SizedBox(width: 16),
