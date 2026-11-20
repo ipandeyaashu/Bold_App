@@ -30,8 +30,13 @@ class _LoginScreenState extends State<LoginScreen> {
   void _handleVerifyOtp() {
     setState(() => _isLoading = true);
     Future.delayed(const Duration(milliseconds: 600), () {
+      if (!mounted) return;
       setState(() => _isLoading = false);
-      Navigator.pushReplacementNamed(context, '/personalization');
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        '/personalization',
+        (route) => false,
+      );
     });
   }
 

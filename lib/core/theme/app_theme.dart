@@ -11,15 +11,13 @@ class AppTheme {
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.appBackground,
       colorScheme: const ColorScheme.dark(
-        background: AppColors.appBackground,
         surface: AppColors.surface,
-        surfaceVariant: AppColors.elevatedSurface,
+        surfaceContainerHighest: AppColors.elevatedSurface,
         primary: AppColors.primaryBullish,
         error: AppColors.bearishLoss,
-        onBackground: AppColors.primaryText,
         onSurface: AppColors.primaryText,
       ),
-      cardTheme: const CardTheme(
+      cardTheme: const CardThemeData(
         color: AppColors.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
