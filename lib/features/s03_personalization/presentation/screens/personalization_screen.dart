@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/bold_button.dart';
+import '../../providers/workspace_settings_provider.dart';
 
 /// S03 — Workspace Personalization
 ///
@@ -11,43 +13,71 @@ import '../../../../core/widgets/bold_button.dart';
 ///  • Set paper capital (example: ₹1,00,000) and beginner/intermediate/advanced
 ///    density.
 ///  • Explain that a risk questionnaire does not guarantee suitability.
-class PersonalizationScreen extends StatefulWidget {
+class PersonalizationScreen extends ConsumerStatefulWidget {
   const PersonalizationScreen({super.key});
 
   @override
-  State<PersonalizationScreen> createState() => _PersonalizationScreenState();
+  ConsumerState<PersonalizationScreen> createState() =>
+      _PersonalizationScreenState();
 }
 
-class _PersonalizationScreenState extends State<PersonalizationScreen> {
+class _PersonalizationScreenState
+    extends ConsumerState<PersonalizationScreen> {
   // Markets
-  final Set<String> _exchanges = {'NSE'};
-  final Set<String> _segments = {'Cash'};
+  late Set<String> _exchanges;
+  late Set<String> _segments;
 
   // Watchlists
-  final Set<String> _watchlists = {'Nifty 50'};
+  late Set<String> _watchlists;
 
   // Chart defaults
-  String _chartType = 'Candles';
-  String _timeframe = '15m';
+  late String _chartType;
+  late String _timeframe;
 
   // Language
-  String _language = 'English';
+  late String _language;
 
   // Alerts
-  bool _priceAlerts = true;
-  bool _signalAlerts = true;
-  bool _orderAlerts = true;
+  late bool _priceAlerts;
+  late bool _signalAlerts;
+  late bool _orderAlerts;
 
   // Paper capital
   static const List<int> _capitalPresets = [100000, 500000, 1000000];
-  int _capital = 100000; // example from brief: ₹1,00,000
-  bool _customCapital = false;
+  late int _capital;
+  late bool _customCapital;
   final TextEditingController _customController = TextEditingController();
 
   // Density
-  String _density = 'Beginner';
+  late String _density;
 
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = ref.read(workspaceSettingsProvider);
+    _exchanges    = Set<String>.from(saved.exchanges);
+    _segments     = Set<String>.from(saved.segments);
+    _watchlists   = Set<String>.from(saved.watchlists);
+    _chartType    = saved.chartType;
+    _timeframe    = saved.timeframe;
+    _language     = saved.language;
+    _priceAlerts  = saved.priceAlerts;
+    _signalAlerts = saved.signalAlerts;
+    _orderAlerts  = saved.orderAlerts;
+    _density      = saved.experienceLevel;
+
+    // Restore capital — if not in presets, switch to Custom.
+    if (_capitalPresets.contains(saved.paperCapital)) {
+      _capital       = saved.paperCapital;
+      _customCapital = false;
+    } else {
+      _capital       = saved.paperCapital;
+      _customCapital = true;
+      _customController.text = saved.paperCapital.toString();
+    }
+  }
 
   @override
   void dispose() {
@@ -81,21 +111,39 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
     });
   }
 
-  void _launch() {
+  Future<void> _launch() async {
     if (_exchanges.isEmpty || _segments.isEmpty) {
       setState(() => _error = 'Select at least one exchange and one segment.');
       return;
     }
     if (_customCapital) {
-      final v = int.tryParse(_customController.text.replaceAll(',', '').trim());
+      final v =
+          int.tryParse(_customController.text.replaceAll(',', '').trim());
       if (v == null || v < 10000) {
-        setState(() => _error = 'Enter a paper capital of ₹10,000 or more.');
+        setState(
+            () => _error = 'Enter a paper capital of ₹10,000 or more.');
         return;
       }
       _capital = v;
     }
-    // TODO: persist preferences (exchanges, segments, watchlists, chart
-    // defaults, language, alerts, capital, density) via your settings store.
+
+    await ref.read(workspaceSettingsProvider.notifier).save(
+          WorkspaceSettings(
+            exchanges:       Set<String>.from(_exchanges),
+            segments:        Set<String>.from(_segments),
+            watchlists:      Set<String>.from(_watchlists),
+            chartType:       _chartType,
+            timeframe:       _timeframe,
+            language:        _language,
+            priceAlerts:     _priceAlerts,
+            signalAlerts:    _signalAlerts,
+            orderAlerts:     _orderAlerts,
+            paperCapital:    _capital,
+            experienceLevel: _density,
+          ),
+        );
+
+    if (!mounted) return;
     Navigator.pushReplacementNamed(context, '/dashboard');
   }
 
@@ -284,7 +332,8 @@ class _PersonalizationScreenState extends State<PersonalizationScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.primaryBullish),
+                borderSide:
+                    const BorderSide(color: AppColors.primaryBullish),
               ),
             ),
           ),
