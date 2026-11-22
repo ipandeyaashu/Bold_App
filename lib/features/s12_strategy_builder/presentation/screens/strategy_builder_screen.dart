@@ -3,6 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/bold_button.dart';
 import '../../../../core/widgets/bold_card.dart';
+import '../../../../core/widgets/gradient_background.dart';
 
 /// S12 — Strategy Builder (Algo Lab)
 class StrategyBuilderScreen extends StatelessWidget {
@@ -11,7 +12,11 @@ class StrategyBuilderScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Strategy Builder')),
+      appBar: AppBar(
+        flexibleSpace: const GradientHeaderBackground(),
+        backgroundColor: Colors.transparent,
+        title: const Text('Strategy Builder'),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(

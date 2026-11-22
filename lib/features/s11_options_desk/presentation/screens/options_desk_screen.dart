@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/bold_card.dart';
+import '../../../../core/widgets/gradient_background.dart';
 
 /// S11 — F&O Options Trade Desk & Chain
 class OptionsDeskScreen extends StatelessWidget {
@@ -11,6 +12,8 @@ class OptionsDeskScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        flexibleSpace: const GradientHeaderBackground(),
+        backgroundColor: Colors.transparent,
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

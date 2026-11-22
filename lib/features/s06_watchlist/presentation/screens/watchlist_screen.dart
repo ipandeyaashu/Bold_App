@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/bold_card.dart';
+import '../../../../core/widgets/gradient_background.dart';
 
 /// S06 — Watchlist and Instrument Details
 class WatchlistScreen extends StatefulWidget {
@@ -19,6 +20,8 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        flexibleSpace: const GradientHeaderBackground(),
+        backgroundColor: Colors.transparent,
         title: const Text('Watchlists'),
         actions: [
           IconButton(icon: const Icon(Icons.search), onPressed: () {}),

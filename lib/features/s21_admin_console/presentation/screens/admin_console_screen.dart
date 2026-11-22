@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/bold_card.dart';
+import '../../../../core/widgets/gradient_background.dart';
 import '../../../../core/widgets/status_badge.dart';
 
 /// S21 — Admin & Compliance Console (Screen S21)
@@ -11,7 +12,11 @@ class AdminConsoleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Admin & Compliance Console')),
+      appBar: AppBar(
+        flexibleSpace: const GradientHeaderBackground(),
+        backgroundColor: Colors.transparent,
+        title: const Text('Admin & Compliance Console'),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(

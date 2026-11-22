@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/bold_button.dart';
+import '../../../../core/widgets/gradient_background.dart';
 import '../../providers/workspace_settings_provider.dart';
 
 /// S03 — Workspace Personalization
@@ -150,7 +151,11 @@ class _PersonalizationScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Workspace Setup')),
+      appBar: AppBar(
+        flexibleSpace: const GradientHeaderBackground(),
+        backgroundColor: Colors.transparent,
+        title: const Text('Workspace Setup'),
+      ),
       body: SafeArea(
         child: Column(
           children: [

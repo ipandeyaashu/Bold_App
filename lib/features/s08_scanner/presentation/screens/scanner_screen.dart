@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/bold_card.dart';
+import '../../../../core/widgets/gradient_background.dart';
 import '../../../../core/widgets/status_badge.dart';
 
 /// S08 — Advanced Market Scanner
@@ -19,6 +20,8 @@ class ScannerScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        flexibleSpace: const GradientHeaderBackground(),
+        backgroundColor: Colors.transparent,
         title: const Text('Market Scanner'),
         actions: [
           IconButton(icon: const Icon(Icons.filter_list), onPressed: () {}),

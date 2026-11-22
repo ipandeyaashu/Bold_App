@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/bold_card.dart';
+import '../../../../core/widgets/gradient_background.dart';
 import '../../../../core/widgets/status_badge.dart';
 
 /// S17 — Broker Connection Hub (Read-only Sync)
@@ -20,7 +21,11 @@ class BrokerHubScreen extends StatelessWidget {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Broker Connection Hub')),
+      appBar: AppBar(
+        flexibleSpace: const GradientHeaderBackground(),
+        backgroundColor: Colors.transparent,
+        title: const Text('Broker Connection Hub'),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
