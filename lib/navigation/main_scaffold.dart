@@ -26,7 +26,7 @@ class _MainScaffoldState extends State<MainScaffold> {
   // Set isLive: true  → shows the real screen.
   // Set isLive: false → shows ComingSoonScreen instead (original file untouched).
   static const List<Widget> _screens = [
-    TabGuard(label: 'Home',       isLive: true,  child: HomeDashboardScreen()),
+    TabGuard(label: 'Home',       isLive: false,  child: HomeDashboardScreen()),
     TabGuard(label: 'Scanner',    isLive: false, child: ScannerScreen()),
     TabGuard(label: 'Trade Desk', isLive: false, child: OptionsDeskScreen()),
     TabGuard(label: 'Algo Lab',   isLive: false, child: StrategyBuilderScreen()),

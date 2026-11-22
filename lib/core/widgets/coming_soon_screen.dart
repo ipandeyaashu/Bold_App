@@ -20,27 +20,29 @@ class ComingSoonScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Gradient AppBar consistent with the rest of the app
+      // White body — same pattern as Research screen (AppColors.white)
+      backgroundColor: AppColors.white,
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
         automaticallyImplyLeading: false,
+        // Title text must be dark to stay readable on the white body
+        // but the AppBar itself sits on the gradient so keep icon/title white via theme
         title: Text(label),
       ),
-      backgroundColor: AppColors.appBackground,
       body: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Icon badge
+              // Icon badge — light surface variant to work on white bg
               Container(
                 width: 88,
                 height: 88,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.surface,
+                  color: AppColors.primaryBullish.withValues(alpha: 0.08),
                   border: Border.all(
                     color: AppColors.primaryBullish.withValues(alpha: 0.35),
                     width: 1.5,
@@ -58,6 +60,7 @@ class ComingSoonScreen extends StatelessWidget {
                 style: AppTypography.displayLarge.copyWith(
                   fontSize: 26,
                   fontWeight: FontWeight.w700,
+                  color: AppColors.lightText,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -65,7 +68,7 @@ class ComingSoonScreen extends StatelessWidget {
               Text(
                 '$label is under construction.\nIt will be available in an upcoming release.',
                 style: AppTypography.bodyMedium.copyWith(
-                  color: AppColors.secondaryText,
+                  color: AppColors.lightTextSoft,
                   height: 1.6,
                 ),
                 textAlign: TextAlign.center,
@@ -77,9 +80,9 @@ class ComingSoonScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(100),
                   border: Border.all(
-                    color: AppColors.primaryBullish.withValues(alpha: 0.4),
+                    color: AppColors.primaryBullish.withValues(alpha: 0.5),
                   ),
-                  color: AppColors.primaryBullish.withValues(alpha: 0.08),
+                  color: AppColors.primaryBullish.withValues(alpha: 0.10),
                 ),
                 child: Text(
                   'Stay tuned 🚀',
