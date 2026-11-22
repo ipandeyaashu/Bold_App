@@ -1,53 +1,82 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/bold_card.dart';
+import '../../../../core/widgets/exited_call_card.dart';
+import '../../../../core/widgets/gradient_background.dart';
+import '../../../../core/widgets/gradient_card.dart';
+import '../../providers/research_provider.dart';
 
-/// S09 — Instrument Research & Fundamentals
-class InstrumentResearchScreen extends StatelessWidget {
+/// S09 — Research: recommendations (Options & Futures) and exited calls.
+///
+/// State (Riverpod, see providers/research_provider.dart):
+///  • selectedSegmentProvider – Options / Futures tab
+///  • exitedCallsProvider     – calls for the selected tab
+///  • expandedCallsProvider   – which exited-call cards are expanded
+class InstrumentResearchScreen extends ConsumerWidget {
   const InstrumentResearchScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('RELIANCE · Research')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            BoldCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Reliance Industries Ltd', style: AppTypography.titleLarge),
-                  const SizedBox(height: 4),
-                  Text('Oil, Gas & Consumable Fuels / Conglomerate', style: AppTypography.bodySmall),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildMetric('Market Cap', '₹20.15T'),
-                      _buildMetric('P/E Ratio', '28.4'),
-                      _buildMetric('ROCE', '12.8%'),
-                      _buildMetric('Debt/Equity', '0.42'),
-                    ],
-                  ),
-                ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final segment = ref.watch(selectedSegmentProvider);
+    final topInset = MediaQuery.of(context).padding.top;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.white,
+        drawer: _buildDrawer(context),
+        body: CustomScrollView(
+          slivers: [
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _HeaderDelegate(
+                topInset: topInset,
+                title: segment.label,
+                onInfo: () => _showInfo(context, segment.label),
+                onBell: () => Navigator.pushNamed(context, '/alerts'),
               ),
             ),
-            const SizedBox(height: 20),
-            Text('Quarterly Revenue & Profit (₹ Cr)', style: AppTypography.titleMedium),
-            const SizedBox(height: 12),
-            BoldCard(
-              child: Column(
-                children: [
-                  _buildQuarterRow('Q1 FY26', '₹2,36,450 Cr', '₹19,250 Cr'),
-                  const Divider(),
-                  _buildQuarterRow('Q4 FY25', '₹2,28,100 Cr', '₹18,900 Cr'),
-                  const Divider(),
-                  _buildQuarterRow('Q3 FY25', '₹2,22,500 Cr', '₹17,800 Cr'),
-                ],
+            const SliverToBoxAdapter(child: _ResearchBody()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showInfo(BuildContext context, String title) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: GoogleFonts.sora(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: AppColors.lightText,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Recommendations in the $title segment are high risk and meant '
+                  'for experienced traders. Past performance does not guarantee '
+                  'future results.',
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                height: 1.4,
+                color: AppColors.lightTextSoft,
               ),
             ),
           ],
@@ -56,27 +85,453 @@ class InstrumentResearchScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMetric(String label, String value) {
+  Widget _buildDrawer(BuildContext context) {
+    Widget item(IconData icon, String label, String route) {
+      return ListTile(
+        leading: Icon(icon),
+        title: Text(label),
+        onTap: () {
+          Navigator.pop(context);
+          Navigator.pushNamed(context, route);
+        },
+      );
+    }
+
+    return Drawer(
+      child: SafeArea(
+        child: ListView(
+          children: [
+            item(Icons.visibility_outlined, 'Watchlist', '/watchlist'),
+            item(Icons.pie_chart_outline, 'Portfolio', '/portfolio'),
+            item(Icons.notifications_none_rounded, 'Alerts', '/alerts'),
+            item(Icons.workspace_premium_outlined, 'Subscription',
+                '/subscription'),
+            item(Icons.person_outline, 'Profile', '/profile'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Scrollable content under the header
+// -----------------------------------------------------------------------------
+
+class _ResearchBody extends ConsumerWidget {
+  const _ResearchBody();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final segment = ref.watch(selectedSegmentProvider);
+    final calls = ref.watch(exitedCallsProvider);
+    final expanded = ref.watch(expandedCallsProvider);
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label, style: AppTypography.labelSmall),
-        const SizedBox(height: 4),
-        Text(value, style: AppTypography.tabularFigures.copyWith(fontSize: 14)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: _LockedRecommendationCard(segment: segment.label),
+        ),
+        const SizedBox(height: 25),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: _SubscribeButton(
+            onTap: () => Navigator.pushNamed(context, '/subscription'),
+          ),
+        ),
+        const SizedBox(height: 46),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20.5),
+          child: Text(
+            'Exited Calls',
+            style: GoogleFonts.sora(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: AppColors.lightText,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 17),
+          child: _OptionsFuturesTabs(),
+        ),
+        const SizedBox(height: 20),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 17),
+          child: Column(
+            children: [
+              for (int i = 0; i < calls.length; i++) ...[
+                if (i > 0) const SizedBox(height: 17.5),
+                ExitedCallCard(
+                  key: ValueKey(calls[i].id),
+                  call: calls[i],
+                  expanded: expanded.contains(calls[i].id),
+                  onToggle: () => ref
+                      .read(expandedCallsProvider.notifier)
+                      .toggle(calls[i].id),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Collapsing header: gradient + title, with a pinned rounded white sheet
+// -----------------------------------------------------------------------------
+
+class _HeaderDelegate extends SliverPersistentHeaderDelegate {
+  static const double _stripHeight = 28;
+  static const double _expandedHeight = 254;
+
+  final double topInset;
+  final String title;
+  final VoidCallback onInfo;
+  final VoidCallback onBell;
+
+  _HeaderDelegate({
+    required this.topInset,
+    required this.title,
+    required this.onInfo,
+    required this.onBell,
+  });
+
+  @override
+  double get maxExtent => _expandedHeight;
+
+  @override
+  double get minExtent => topInset + _stripHeight;
+
+  @override
+  Widget build(
+      BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final range = maxExtent - minExtent;
+    final t = range <= 0 ? 1.0 : (shrinkOffset / range).clamp(0.0, 1.0);
+    final opacity = (1 - t * 1.8).clamp(0.0, 1.0);
+
+    Widget moving({required double top, double? left, double? right, required Widget child}) {
+      return Positioned(
+        top: top - shrinkOffset,
+        left: left,
+        right: right,
+        child: Opacity(opacity: opacity, child: child),
+      );
+    }
+
+    return Stack(
+      clipBehavior: Clip.hardEdge,
+      children: [
+        const Positioned.fill(child: GradientHeaderBackground()),
+
+        // Menu (opens the drawer)
+        moving(
+          top: 52,
+          left: 12,
+          child: Builder(
+            builder: (ctx) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Scaffold.of(ctx).openDrawer(),
+              child: const Padding(
+                padding: EdgeInsets.all(10),
+                child: _MenuIcon(),
+              ),
+            ),
+          ),
+        ),
+
+        // Bell
+        moving(
+          top: 51,
+          right: 16,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onBell,
+            child: const Icon(
+              Icons.notifications_none_rounded,
+              size: 28,
+              color: AppColors.white,
+            ),
+          ),
+        ),
+
+        // Title + info
+        moving(
+          top: 116,
+          left: 20.5,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.sora(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.white,
+                ),
+              ),
+              const SizedBox(width: 12),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onInfo,
+                child: Container(
+                  width: 19,
+                  height: 19,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: AppColors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Text(
+                    'i',
+                    style: TextStyle(
+                      fontFamily: 'serif',
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      height: 1.1,
+                      color: AppColors.gradientBase,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Tagline
+        moving(
+          top: 159,
+          left: 20.5,
+          child: Text(
+            'For Brave Souls',
+            style: GoogleFonts.inter(
+              fontSize: 15,
+              letterSpacing: 0.4,
+              color: AppColors.white,
+            ),
+          ),
+        ),
+
+        // Pinned white sheet
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: -2, // overlaps the clipped edge so no gradient line shows
+          height: _stripHeight + 2,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildQuarterRow(String qtr, String rev, String pat) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+  @override
+  bool shouldRebuild(covariant _HeaderDelegate old) =>
+      old.topInset != topInset ||
+          old.title != title ||
+          old.onInfo != onInfo ||
+          old.onBell != onBell;
+}
+
+/// Three-line menu icon (two long lines, one short).
+class _MenuIcon extends StatelessWidget {
+  const _MenuIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double w) => Container(
+      width: w,
+      height: 2,
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(1),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        bar(17),
+        const SizedBox(height: 6.5),
+        bar(17),
+        const SizedBox(height: 6.5),
+        bar(11),
+      ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Locked recommendation card + subscribe button
+// -----------------------------------------------------------------------------
+
+class _LockedRecommendationCard extends StatelessWidget {
+  final String segment;
+  const _LockedRecommendationCard({required this.segment});
+
+  @override
+  Widget build(BuildContext context) {
+    return GradientBorderCard(
+      borderWidth: 8,
+      outerRadius: 26,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(19, 26, 19, 26),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 25,
+              height: 25,
+              decoration: const BoxDecoration(
+                color: AppColors.white,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.lock_outline_rounded,
+                size: 14,
+                color: AppColors.cardDark,
+              ),
+            ),
+            const SizedBox(height: 9),
+            Text(
+              'Recommendations in $segment Segment',
+              style: GoogleFonts.sora(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                height: 1.2,
+                color: AppColors.white,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'High Risk, High Reward',
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                letterSpacing: 0.3,
+                color: AppColors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SubscribeButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const _SubscribeButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 37.5,
+      padding: const EdgeInsets.all(4),
+      decoration: const BoxDecoration(
+        color: AppColors.subscribeRing,
+        borderRadius: BorderRadius.all(Radius.circular(40)),
+      ),
+      child: Material(
+        color: AppColors.cardDark,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Center(
+            child: Text(
+              'Subscribe to unlock',
+              style: GoogleFonts.sora(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.white,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Options / Futures tabs (inline, under the "Exited Calls" heading)
+// -----------------------------------------------------------------------------
+
+class _OptionsFuturesTabs extends ConsumerWidget {
+  const _OptionsFuturesTabs();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final segment = ref.watch(selectedSegmentProvider);
+    final notifier = ref.read(selectedSegmentProvider.notifier);
+    final isOptions = segment == ResearchSegment.options;
+
+    return Container(
+      height: 48,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.tabBarBackground,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(qtr, style: AppTypography.bodyMedium),
-          Text('Rev: $rev', style: AppTypography.bodySmall),
-          Text('PAT: $pat', style: TextStyle(color: AppColors.primaryBullish, fontSize: 13, fontWeight: FontWeight.w600)),
+          Expanded(
+            child: _tab(
+              icon: Icons.tune_rounded,
+              label: ResearchSegment.options.label,
+              selected: isOptions,
+              onTap: () => notifier.select(ResearchSegment.options),
+            ),
+          ),
+          Container(width: 1, height: 30, color: AppColors.tabBarDivider),
+          Expanded(
+            child: _tab(
+              icon: Icons.candlestick_chart_outlined,
+              label: ResearchSegment.futures.label,
+              selected: !isOptions,
+              onTap: () => notifier.select(ResearchSegment.futures),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _tab({
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final color = selected ? AppColors.white : AppColors.tabInactive;
+    return InkWell(
+      onTap: onTap,
+      child: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: 10),
+            Text(
+              label,
+              style: GoogleFonts.sora(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

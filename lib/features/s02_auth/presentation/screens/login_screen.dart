@@ -1,135 +1,87 @@
-import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/bold_button.dart';
+import '../../../../core/widgets/gradient_background.dart';
+import '../../providers/auth_provider.dart';
 
 /// S02 — Authentication
 ///
-/// Per brief:
-///  • Phone/email login and OTP verification; account recovery and session management.
-///  • Consent to privacy policy and terms.
+///  • Step 1: phone number entry  ("Welcome to BOLD!")
+///  • Step 2: 4-digit OTP verification ("Making sure it's you")
+///  • Consent to Terms & Conditions is implied by continuing.
 ///  • Broker authentication is separate and uses the provider-approved flow.
-class LoginScreen extends StatefulWidget {
+///
+/// Flow state (phone, otp, loading, error, resend timer) lives in
+/// [authProvider]; this widget only owns the text controllers / focus node.
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-enum _LoginMethod { phone, email }
-
-class _LoginScreenState extends State<LoginScreen> {
-  static const int _resendSeconds = 30;
-
-  final _idController = TextEditingController();
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _phoneController = TextEditingController();
   final _otpController = TextEditingController();
+  final _otpFocus = FocusNode();
   late final TapGestureRecognizer _termsTap;
-  late final TapGestureRecognizer _privacyTap;
 
-  _LoginMethod _method = _LoginMethod.phone;
-  bool _otpSent = false;
-  bool _isLoading = false;
-  bool _consent = false;
-  bool _keepSignedIn = true; // session management
-  String? _error;
-  int _resendLeft = 0;
-  Timer? _timer;
+  AuthNotifier get _auth => ref.read(authProvider.notifier);
 
   @override
   void initState() {
     super.initState();
     _termsTap = TapGestureRecognizer()
-      ..onTap = () => _showPolicy('Terms of Service');
-    _privacyTap = TapGestureRecognizer()
-      ..onTap = () => _showPolicy('Privacy Policy');
+      ..onTap = () => _showPolicy('Terms and Conditions');
+    _otpFocus.addListener(() {
+      if (mounted) setState(() {}); // re-draw the active OTP box
+    });
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
     _termsTap.dispose();
-    _privacyTap.dispose();
-    _idController.dispose();
+    _phoneController.dispose();
     _otpController.dispose();
+    _otpFocus.dispose();
     super.dispose();
   }
 
-  bool get _isPhone => _method == _LoginMethod.phone;
+  // ---------------------------------------------------------------------------
+  // Actions (logic lives in AuthNotifier)
+  // ---------------------------------------------------------------------------
 
-  String get _identifier =>
-      _isPhone ? '+91 ${_idController.text.trim()}' : _idController.text.trim();
-
-  bool _validIdentifier() {
-    final v = _idController.text.trim();
-    if (_isPhone) return RegExp(r'^[6-9]\d{9}$').hasMatch(v);
-    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v);
+  Future<void> _handleSendOtp() async {
+    FocusScope.of(context).unfocus();
+    await _auth.sendOtp();
+    if (mounted) _otpController.clear();
   }
 
-  void _startResendTimer() {
-    _timer?.cancel();
-    setState(() => _resendLeft = _resendSeconds);
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return t.cancel();
-      setState(() => _resendLeft--);
-      if (_resendLeft <= 0) t.cancel();
-    });
+  void _handleResendOtp() {
+    _auth.resendOtp();
+    _otpController.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('A new OTP has been sent.')),
+    );
   }
 
-  void _handleSendOtp() {
-    if (!_validIdentifier()) {
-      setState(() => _error = _isPhone
-          ? 'Enter a valid 10-digit mobile number.'
-          : 'Enter a valid email address.');
-      return;
-    }
-    if (!_consent) {
-      setState(() => _error =
-      'Please accept the Terms of Service and Privacy Policy to continue.');
-      return;
-    }
-    setState(() {
-      _error = null;
-      _isLoading = true;
-    });
-    Future.delayed(const Duration(milliseconds: 600), () {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _otpSent = true;
-      });
-      _startResendTimer();
-    });
+  Future<void> _handleVerifyOtp() async {
+    final ok = await _auth.verifyOtp();
+    if (!mounted || !ok) return;
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      '/personalization',
+          (route) => false,
+    );
   }
 
-  void _handleVerifyOtp() {
-    if (_otpController.text.trim().length != 6) {
-      setState(() => _error = 'Enter the 6-digit code.');
-      return;
-    }
-    setState(() {
-      _error = null;
-      _isLoading = true;
-    });
-    Future.delayed(const Duration(milliseconds: 600), () {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        '/personalization',
-            (route) => false,
-      );
-    });
-  }
-
-  void _changeIdentifier() {
-    _timer?.cancel();
-    setState(() {
-      _otpSent = false;
-      _otpController.clear();
-      _error = null;
-    });
+  void _backToPhone() {
+    _auth.backToPhone();
+    _otpController.clear();
   }
 
   void _showPolicy(String title) {
@@ -159,332 +111,466 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  /// Account recovery: lost access to phone/email.
-  void _showRecoverySheet() {
-    final controller = TextEditingController();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            24, 24, 24, 24 + MediaQuery.of(ctx).viewInsets.bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Account Recovery', style: AppTypography.titleLarge),
-            const SizedBox(height: 8),
-            Text(
-              'Lost access to your number or email? Enter your registered '
-                  'email or phone and we will send a recovery code to your '
-                  'alternate verified contact.',
-              style: AppTypography.bodySmall,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              style: AppTypography.bodyMedium,
-              decoration: _decoration('Registered phone or email'),
-            ),
-            const SizedBox(height: 16),
-            BoldButton(
-              text: 'Send Recovery Code',
-              onPressed: () {
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Recovery code sent to your alternate contact.'),
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    ).whenComplete(controller.dispose);
-  }
-
-  InputDecoration _decoration(String label, {String? prefix, String? hint}) {
-    OutlineInputBorder border(Color c) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
-      borderSide: BorderSide(color: c),
-    );
-    return InputDecoration(
-      labelText: label,
-      hintText: hint,
-      prefixText: prefix,
-      prefixStyle: AppTypography.bodyMedium,
-      labelStyle: AppTypography.bodySmall,
-      hintStyle: AppTypography.bodyMedium.copyWith(color: AppColors.disabledText),
-      filled: true,
-      fillColor: AppColors.surface,
-      counterText: '',
-      border: border(AppColors.border),
-      enabledBorder: border(AppColors.border),
-      focusedBorder: border(AppColors.primaryBullish),
-    );
-  }
+  // ---------------------------------------------------------------------------
+  // Build
+  // ---------------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Authentication')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                _otpSent
-                    ? 'Enter 6-Digit OTP'
-                    : (_isPhone ? 'Sign In with Phone' : 'Sign In with Email'),
-                style: AppTypography.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _otpSent
-                    ? 'Enter the verification code sent to $_identifier'
-                    : 'We will send a secure verification code to your '
-                    '${_isPhone ? 'mobile number' : 'email address'}.',
-                style: AppTypography.bodySmall,
-              ),
-              const SizedBox(height: 24),
-              if (!_otpSent) _buildIdentifierStep() else _buildOtpStep(),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  _error!,
-                  style: AppTypography.bodySmall
-                      .copyWith(color: AppColors.bearishLoss),
+    final auth = ref.watch(authProvider);
+    final mq = MediaQuery.of(context);
+
+    return PopScope(
+      canPop: !auth.otpSent,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _backToPhone();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark.copyWith(
+          statusBarColor: Colors.transparent,
+        ),
+        child: Scaffold(
+          resizeToAvoidBottomInset: false,
+          backgroundColor: AppColors.gradientBase,
+          body: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => FocusScope.of(context).unfocus(),
+            child: Stack(
+              children: [
+                const Positioned.fill(child: GradientBackground()),
+                Positioned(
+                  top: mq.padding.top + 24,
+                  left: 21,
+                  child: _buildLogo(),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _buildSheet(mq, auth),
                 ),
               ],
-              const SizedBox(height: 24),
-              _buildBrokerNote(),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildIdentifierStep() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            _methodChip('Phone', _LoginMethod.phone),
-            const SizedBox(width: 8),
-            _methodChip('Email', _LoginMethod.email),
-          ],
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          key: ValueKey(_method),
-          controller: _idController,
-          keyboardType:
-          _isPhone ? TextInputType.phone : TextInputType.emailAddress,
-          maxLength: _isPhone ? 10 : null,
-          style: AppTypography.bodyMedium,
-          decoration: _decoration(
-            _isPhone ? 'Mobile Number' : 'Email Address',
-            prefix: _isPhone ? '+91  ' : null,
-            hint: _isPhone ? '98765 43210' : 'name@example.com',
+  /// App logo (top-left). The asset has padding around the rounded tile, so it
+  /// is scaled up and clipped to show just the tile.
+  Widget _buildLogo() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(
+        width: 40,
+        height: 40,
+        child: Transform.scale(
+          scale: 1.68,
+          child: Image.asset(
+            'assets/icon/app_logo.png',
+            fit: BoxFit.cover,
           ),
         ),
-        const SizedBox(height: 16),
-        _buildConsent(),
-        const SizedBox(height: 8),
-        _buildKeepSignedIn(),
-        const SizedBox(height: 16),
-        BoldButton(
-          text: 'Request OTP',
-          isLoading: _isLoading,
-          onPressed: _handleSendOtp,
-        ),
-        const SizedBox(height: 8),
-        Center(
-          child: TextButton(
-            onPressed: _showRecoverySheet,
-            child: Text(
-              'Trouble signing in? Recover account',
-              style: AppTypography.bodySmall
-                  .copyWith(color: AppColors.primaryBullish),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
-  Widget _buildOtpStep() {
+  Widget _buildSheet(MediaQueryData mq, AuthState auth) {
+    final keyboard = mq.viewInsets.bottom;
+    final bottomPad = keyboard > 0 ? keyboard + 16 : 48 + mq.padding.bottom;
+
+    return Container(
+      width: double.infinity,
+      decoration: frostedSheetDecoration,
+      padding: EdgeInsets.only(top: 34, bottom: bottomPad),
+      child: SingleChildScrollView(
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          alignment: Alignment.bottomCenter,
+          child: auth.otpSent ? _buildOtpStep(auth) : _buildPhoneStep(auth),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Step 1 — Phone
+  // ---------------------------------------------------------------------------
+
+  Widget _buildPhoneStep(AuthState auth) {
+    final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
+    final gap = keyboardOpen ? 28.0 : 124.0;
+
     return Column(
+      key: const ValueKey('phone-step'),
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _otpController,
-          keyboardType: TextInputType.number,
-          maxLength: 6,
-          autofocus: true,
-          style: AppTypography.tabularFigures.copyWith(fontSize: 18),
-          decoration: _decoration('6-Digit OTP'),
-        ),
-        const SizedBox(height: 16),
-        BoldButton(
-          text: 'Verify & Sign In',
-          isLoading: _isLoading,
-          onPressed: _handleVerifyOtp,
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            TextButton(
-              onPressed: _changeIdentifier,
+        _title('Welcome to BOLD!'),
+        const SizedBox(height: 11),
+        _subtitle('Begin your journey with us into the world of stock options.'),
+        const SizedBox(height: 33),
+        _inset(_buildPhoneField()),
+        SizedBox(
+          height: gap,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: auth.error == null
+                ? null
+                : Padding(
+              padding: const EdgeInsets.only(top: 10),
               child: Text(
-                'Change ${_isPhone ? 'number' : 'email'}',
-                style: AppTypography.bodySmall
-                    .copyWith(color: AppColors.primaryBullish),
-              ),
-            ),
-            TextButton(
-              onPressed: _resendLeft > 0 ? null : _handleSendOtp,
-              child: Text(
-                _resendLeft > 0 ? 'Resend in ${_resendLeft}s' : 'Resend OTP',
-                style: AppTypography.bodySmall.copyWith(
-                  color: _resendLeft > 0
-                      ? AppColors.disabledText
-                      : AppColors.primaryBullish,
+                auth.error!,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  fontSize: 12.5,
+                  color: AppColors.lightError,
                 ),
               ),
             ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _methodChip(String label, _LoginMethod method) {
-    final selected = _method == method;
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      selectedColor: AppColors.elevatedSurface,
-      backgroundColor: AppColors.surface,
-      side: BorderSide(
-        color: selected ? AppColors.primaryBullish : AppColors.border,
-      ),
-      labelStyle: AppTypography.bodySmall.copyWith(
-        color: selected ? AppColors.primaryText : AppColors.secondaryText,
-        fontWeight: FontWeight.w600,
-      ),
-      onSelected: (_) => setState(() {
-        _method = method;
-        _idController.clear();
-        _error = null;
-      }),
-    );
-  }
-
-  /// Consent to privacy policy and terms (required before OTP).
-  Widget _buildConsent() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 24,
-          height: 24,
-          child: Checkbox(
-            value: _consent,
-            activeColor: AppColors.primaryBullish,
-            checkColor: Colors.black,
-            side: const BorderSide(color: AppColors.border, width: 1.5),
-            onChanged: (v) => setState(() {
-              _consent = v ?? false;
-              if (_consent) _error = null;
-            }),
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(
+        _inset(
+          _PillButton(
+            text: 'Login/Sign Up',
+            enabled: auth.phoneComplete,
+            loading: auth.isLoading,
+            onTap: _handleSendOtp,
+          ),
+        ),
+        const SizedBox(height: 9),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text.rich(
             TextSpan(
-              style: AppTypography.bodySmall,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                letterSpacing: 0.2,
+                color: AppColors.lightTextSoft,
+              ),
               children: [
-                const TextSpan(text: 'I agree to the '),
+                const TextSpan(text: 'By continuing, you are agreeing to our '),
                 TextSpan(
-                  text: 'Terms of Service',
+                  text: 'Terms and Conditions.',
                   recognizer: _termsTap,
                   style: const TextStyle(
-                    color: AppColors.primaryBullish,
-                    decoration: TextDecoration.underline,
+                    color: AppColors.lightText,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                const TextSpan(text: ' and '),
-                TextSpan(
-                  text: 'Privacy Policy',
-                  recognizer: _privacyTap,
-                  style: const TextStyle(
-                    color: AppColors.primaryBullish,
-                    decoration: TextDecoration.underline,
-                  ),
-                ),
-                const TextSpan(text: '.'),
               ],
             ),
+            textAlign: TextAlign.center,
           ),
         ),
       ],
     );
   }
 
-  /// Session management (login-time control).
-  /// Active sessions list / sign-out-all live in Profile > Security (S20).
-  Widget _buildKeepSignedIn() {
-    return Row(
-      children: [
-        Expanded(
-          child: Text('Keep me signed in on this device',
-              style: AppTypography.bodySmall),
-        ),
-        Switch(
-          value: _keepSignedIn,
-          activeThumbColor: AppColors.primaryBullish,
-          onChanged: (v) => setState(() => _keepSignedIn = v),
-        ),
-      ],
-    );
-  }
-
-  /// Broker authentication is separate — uses provider-approved flow.
-  Widget _buildBrokerNote() {
+  Widget _buildPhoneField() {
     return Container(
-      padding: const EdgeInsets.all(12),
+      height: 38,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(40),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 18, color: AppColors.accentBlue),
-          const SizedBox(width: 10),
+          const Icon(Icons.phone_outlined, size: 18, color: AppColors.lightHint),
+          Container(
+            width: 1,
+            height: 12,
+            margin: const EdgeInsets.symmetric(horizontal: 9),
+            color: AppColors.inputDivider,
+          ),
           Expanded(
-            child: Text(
-              'This signs you in to BOLD only. Broker accounts are linked '
-                  'separately later, using your broker\'s approved login. '
-                  'BOLD never sees your broker password.',
-              style: AppTypography.bodySmall,
+            child: TextField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              textAlignVertical: TextAlignVertical.center,
+              cursorColor: AppColors.lightText,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(AuthNotifier.phoneLength),
+              ],
+              style: GoogleFonts.inter(
+                fontSize: 15,
+                letterSpacing: 0.4,
+                color: AppColors.lightText,
+              ),
+              onChanged: _auth.setPhone,
+              decoration: InputDecoration(
+                isCollapsed: true,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                hintText: 'Phone Number',
+                hintStyle: GoogleFonts.inter(
+                  fontSize: 15,
+                  letterSpacing: 0.4,
+                  color: AppColors.lightHint,
+                ),
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Step 2 — OTP
+  // ---------------------------------------------------------------------------
+
+  Widget _buildOtpStep(AuthState auth) {
+    return Column(
+      key: const ValueKey('otp-step'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _title('Making sure\nit’s you 👀'),
+        const SizedBox(height: 11),
+        _subtitle(
+          'We’ve sent an OTP to your registered mobile number. '
+              'Enter it below to login.',
+        ),
+        const SizedBox(height: 34),
+        _buildOtpBoxes(auth),
+        SizedBox(
+          height: 36,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: auth.error == null
+                ? null
+                : Text(
+              auth.error!,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.inter(
+                fontSize: 12.5,
+                color: AppColors.lightError,
+              ),
+            ),
+          ),
+        ),
+        _buildResendRow(auth),
+        const SizedBox(height: 45),
+        _inset(
+          _PillButton(
+            text: 'Continue',
+            enabled: auth.otpComplete,
+            loading: auth.isLoading,
+            onTap: _handleVerifyOtp,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOtpBoxes(AuthState auth) {
+    return Center(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (int i = 0; i < AuthNotifier.otpLength; i++) ...[
+                if (i > 0) const SizedBox(width: 17),
+                _otpBox(i, auth.otp),
+              ],
+            ],
+          ),
+          // Invisible field that captures the keyboard input.
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0,
+              child: TextField(
+                controller: _otpController,
+                focusNode: _otpFocus,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                showCursor: false,
+                enableInteractiveSelection: false,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(AuthNotifier.otpLength),
+                ],
+                onChanged: _auth.setOtp,
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  counterText: '',
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _otpBox(int index, String otp) {
+    final length = otp.length;
+    final filled = index < length;
+    final active = _otpFocus.hasFocus &&
+        index ==
+            (length >= AuthNotifier.otpLength
+                ? AuthNotifier.otpLength - 1
+                : length);
+
+    return Container(
+      width: 37,
+      height: 37,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: active ? AppColors.lightText : AppColors.otpBorder,
+          width: active ? 1.5 : 1,
+        ),
+      ),
+      child: filled
+          ? Text(
+        otp[index],
+        style: GoogleFonts.sora(
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+          color: AppColors.lightText,
+        ),
+      )
+          : null,
+    );
+  }
+
+  Widget _buildResendRow(AuthState auth) {
+    final base = GoogleFonts.inter(
+      fontSize: 15,
+      letterSpacing: 0.3,
+      color: AppColors.lightTextSoft,
+    );
+    final bold = base.copyWith(
+      fontWeight: FontWeight.w700,
+      color: AppColors.lightText,
+    );
+
+    if (auth.resendLeft > 0) {
+      final left = auth.resendLeft;
+      return Center(
+        child: Text.rich(
+          TextSpan(
+            style: base,
+            children: [
+              TextSpan(text: 'Resend OTP', style: bold),
+              TextSpan(text: ' in $left ${left == 1 ? 'second' : 'seconds'}'),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Center(
+      child: GestureDetector(
+        onTap: _handleResendOtp,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+          child: Text('Resend OTP', style: bold),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Shared text pieces
+  // ---------------------------------------------------------------------------
+
+  Widget _inset(Widget child) =>
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 34), child: child);
+
+  Widget _title(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: GoogleFonts.sora(
+          fontSize: 30,
+          fontWeight: FontWeight.w700,
+          height: 1.4,
+          letterSpacing: -0.3,
+          color: AppColors.lightText,
+        ),
+      ),
+    );
+  }
+
+  Widget _subtitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: GoogleFonts.inter(
+          fontSize: 17,
+          height: 1.4,
+          letterSpacing: 0.3,
+          color: AppColors.lightTextSoft,
+        ),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Pill button (grey when disabled, dark when enabled)
+// -----------------------------------------------------------------------------
+
+class _PillButton extends StatelessWidget {
+  final String text;
+  final bool enabled;
+  final bool loading;
+  final VoidCallback onTap;
+
+  const _PillButton({
+    required this.text,
+    required this.enabled,
+    required this.loading,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 46,
+      child: Material(
+        color: enabled ? AppColors.buttonEnabled : AppColors.buttonDisabled,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: enabled && !loading ? onTap : null,
+          child: Center(
+            child: loading
+                ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.white,
+              ),
+            )
+                : Text(
+              text,
+              style: GoogleFonts.inter(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.white,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

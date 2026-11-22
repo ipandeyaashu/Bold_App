@@ -21,4 +21,79 @@ class AppColors {
   static const Color primaryText = Color(0xFFEAF0F6);    // Main Text
   static const Color secondaryText = Color(0xFF92A0B2);  // Labels & Helper Text
   static const Color disabledText = Color(0xFF5A697A);   // Inactive / Disabled
+
+
+  // ── Light gradient UI (splash + login) ────────────────────────────────────
+  // Text / ink
+  static const Color lightText = Color(0xFF1C1C1C);      // Titles, strong text
+  static const Color lightTextSoft = Color(0xFF474747);  // Subtitles, body
+  static const Color lightHint = Color(0xFF8C8C8C);      // Placeholders, icons
+  static const Color white = Color(0xFFFFFFFF);
+
+  // Inputs
+  static const Color inputDivider = Color(0xFFCFCFCF);
+  static const Color otpBorder = Color(0xFFCDD0D4);
+
+  // Buttons
+  static const Color buttonEnabled = lightText;
+  static const Color buttonDisabled = Color(0xFFD6D6D6);
+
+  // Feedback
+  static const Color lightError = Color(0xFFD93025);
+  static const Color lightWarning = Color(0xFF9A5B00);
+
+  // Translucent whites
+  static const Color dotInactive = Color(0xAAFFFFFF);
+  static const Color disclosureFill = Color(0x96FFFFFF);
+
+  // Background gradient
+  static const Color gradientBase = Color(0xFF45A4EF);   // Blue
+  static const Color gradientTeal = Color(0xFF4DDBC6);
+  static const Color gradientPurple = Color(0xFFB24FEE);
+  static const Color gradientOrange = Color(0xFFEFBB7D);
+  static const Color gradientGlowTopLeft = Color(0x66FFFFFF);
+  static const Color gradientGlowBottomLeft = Color(0xE6FFFFFF);
+
+  // Frosted bottom sheet (white veil, fades out downwards)
+  static const Color sheetVeilTop = Color(0x6BFFFFFF);    // ~42%
+  static const Color sheetVeilMid = Color(0x4DFFFFFF);    // ~30%
+  static const Color sheetVeilBottom = Color(0x00FFFFFF); // 0%
+
+
+  // ── Research / calls UI (options & futures) ───────────────────────────────
+  static const Color cardDark = Color(0xFF1C1C1E);        // Dark call card
+  static const Color cardDivider = Color(0xFF6C6C6D);     // Lines inside dark card
+  static const Color cardMuted = Color(0xFFAAAAAA);       // Muted labels (Entry, Exit, Profit)
+  static const Color profitGreen = Color(0xFF51D87D);
+  static const Color lossRed = Color(0xFFFF4B33);
+  static const Color stripTeal = Color(0xFF0D6E60);       // Card header strip – single trade
+  static const Color stripBlue = Color(0xFF094675);       // Card header strip – multi-leg trade
+  static const Color subscribeRing = Color(0xFF77F2E4);   // "Subscribe to unlock" ring
+  static const Color bandLabel = Color(0xFF3E3E3E);       // Light info band (label)
+  static const Color bandValue = Color(0xFF1D1B20);       // Light info band (value)
+  static const Color bandSeparator = Color(0xFFFFFFFF);
+  static const Color cardSoftVeil = Color(0x66FFFFFF);    // Expanded card: white veil
+  static const Color cardSoftGlow = Color(0xB3FFFFFF);    // Expanded card: bottom-left glow
+  static const Color tabBarBackground = Color(0xFF1F1F1F);
+  static const Color tabBarDivider = Color(0xFF696969);
+  static const Color tabInactive = Color(0xFF898989);
+
+  // Gradient border of call cards (sweep, clockwise from 3 o'clock)
+  static const List<Color> cardSweepColors = [
+    Color(0xFFC989EE), // right – purple
+    Color(0xFFE5AEA7), // bottom-right – pink
+    Color(0xFFECBC93), // bottom – orange
+    Color(0xFFDED0BB),
+    Color(0xFFCFE3F3),
+    Color(0xFFD1E8FA), // bottom-left – pale blue
+    Color(0xFF77BBF1), // left – blue
+    Color(0xFF6BB4F1), // top-left
+    Color(0xFF88C1F4), // top
+    Color(0xFFCDBAF6), // top – lavender
+    Color(0xFFC589F0), // top-right – purple
+    Color(0xFFC989EE), // back to start
+  ];
+  static const List<double> cardSweepStops = [
+    0.00, 0.15, 0.22, 0.27, 0.36, 0.40, 0.50, 0.625, 0.75, 0.81, 0.89, 1.00,
+  ];
 }
