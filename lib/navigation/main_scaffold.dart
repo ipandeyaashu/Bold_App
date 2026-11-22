@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
+import '../core/widgets/coming_soon_screen.dart';
 import '../features/s04_dashboard/presentation/screens/home_dashboard_screen.dart';
 import '../features/s08_scanner/presentation/screens/scanner_screen.dart';
 import '../features/s11_options_desk/presentation/screens/options_desk_screen.dart';
@@ -8,6 +9,9 @@ import '../features/s09_research/presentation/screens/instrument_research_screen
 
 /// Primary bottom navigation container (Section 3 SOP):
 /// Tabs: Home, Scanner, Trade Desk, Algo Lab, and Research
+///
+/// To toggle a tab between its real screen and the Coming Soon placeholder,
+/// flip its [isLive] flag inside [_screens] below — no other file needs changing.
 class MainScaffold extends StatefulWidget {
   const MainScaffold({super.key});
 
@@ -18,12 +22,15 @@ class MainScaffold extends StatefulWidget {
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
 
-  final List<Widget> _screens = const [
-    HomeDashboardScreen(),
-    ScannerScreen(),
-    OptionsDeskScreen(),
-    StrategyBuilderScreen(),
-    InstrumentResearchScreen(), // Research tab
+  // ── Tab visibility flags ──────────────────────────────────────────────────
+  // Set isLive: true  → shows the real screen.
+  // Set isLive: false → shows ComingSoonScreen instead (original file untouched).
+  static const List<Widget> _screens = [
+    TabGuard(label: 'Home',       isLive: true,  child: HomeDashboardScreen()),
+    TabGuard(label: 'Scanner',    isLive: false, child: ScannerScreen()),
+    TabGuard(label: 'Trade Desk', isLive: false, child: OptionsDeskScreen()),
+    TabGuard(label: 'Algo Lab',   isLive: false, child: StrategyBuilderScreen()),
+    TabGuard(label: 'Research',   isLive: true,  child: InstrumentResearchScreen()),
   ];
 
   @override
