@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/bold_button.dart';
 import '../../../../core/widgets/gradient_background.dart';
 import '../../providers/workspace_settings_provider.dart';
 
@@ -231,7 +231,33 @@ class _PersonalizationScreenState
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-              child: BoldButton(text: 'Launch Workspace', onPressed: _launch),
+              child: Container(
+                height: 48,
+                padding: const EdgeInsets.all(3),
+                decoration: const BoxDecoration(
+                  color: AppColors.subscribeRing,
+                  borderRadius: BorderRadius.all(Radius.circular(40)),
+                ),
+                child: Material(
+                  color: AppColors.cardDark,
+                  shape: const StadiumBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: _launch,
+                    child: Center(
+                      child: Text(
+                        'Launch Workspace',
+                        style: GoogleFonts.sora(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.white,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -247,22 +273,32 @@ class _PersonalizationScreenState
   );
 
   Widget _chip(String label, bool selected, VoidCallback onTap) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      // On white bg: selected = tinted green fill, unselected = light grey
-      selectedColor: AppColors.primaryBullish.withValues(alpha: 0.12),
-      backgroundColor: const Color(0xFFF2F4F7),
-      side: BorderSide(
-        color: selected ? AppColors.primaryBullish : const Color(0xFFD0D7E2),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.cardDark : const Color(0xFFF2F4F7),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected ? AppColors.subscribeRing : const Color(0xFFD0D7E2),
+              width: selected ? 1.5 : 1.0,
+            ),
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.sora(
+              fontSize: 13.5,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              color: selected ? AppColors.white : AppColors.lightTextSoft,
+            ),
+          ),
+        ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      labelStyle: AppTypography.bodyMedium.copyWith(
-        color: selected ? AppColors.primaryBullish : AppColors.lightTextSoft,
-        fontWeight: FontWeight.w600,
-      ),
-      onSelected: (_) => onTap(),
     );
   }
 
@@ -297,7 +333,7 @@ class _PersonalizationScreenState
         color: AppColors.lightText,
       )),
       value: value,
-      activeThumbColor: AppColors.primaryBullish,
+      activeThumbColor: AppColors.subscribeRing,
       onChanged: (v) => setState(() => onSet(v)),
     );
   }
