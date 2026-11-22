@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_typography.dart';
 import 'gradient_background.dart';
 
 /// Shown in place of a bottom-nav tab that is not yet released.
@@ -20,14 +20,12 @@ class ComingSoonScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // White body — same pattern as Research screen (AppColors.white)
+      // White body matching Research screen & Workspace Setup
       backgroundColor: AppColors.white,
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
         automaticallyImplyLeading: false,
-        // Title text must be dark to stay readable on the white body
-        // but the AppBar itself sits on the gradient so keep icon/title white via theme
         title: Text(label),
       ),
       body: Center(
@@ -36,7 +34,7 @@ class ComingSoonScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Icon badge — light surface variant to work on white bg
+              // Icon badge — primaryBullish at 8% opacity with subscribeRing outline
               Container(
                 width: 88,
                 height: 88,
@@ -44,7 +42,7 @@ class ComingSoonScreen extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: AppColors.primaryBullish.withValues(alpha: 0.08),
                   border: Border.all(
-                    color: AppColors.primaryBullish.withValues(alpha: 0.35),
+                    color: AppColors.subscribeRing,
                     width: 1.5,
                   ),
                 ),
@@ -57,7 +55,7 @@ class ComingSoonScreen extends StatelessWidget {
               const SizedBox(height: 28),
               Text(
                 'Coming Soon',
-                style: AppTypography.displayLarge.copyWith(
+                style: GoogleFonts.sora(
                   fontSize: 26,
                   fontWeight: FontWeight.w700,
                   color: AppColors.lightText,
@@ -67,28 +65,36 @@ class ComingSoonScreen extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 '$label is under construction.\nIt will be available in an upcoming release.',
-                style: AppTypography.bodyMedium.copyWith(
+                style: GoogleFonts.sora(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w400,
                   color: AppColors.lightTextSoft,
                   height: 1.6,
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 36),
-              // Decorative pill
+              // Match Research screen pill styling: cyan ring + dark fill + white text
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(100),
-                  border: Border.all(
-                    color: AppColors.primaryBullish.withValues(alpha: 0.5),
-                  ),
-                  color: AppColors.primaryBullish.withValues(alpha: 0.10),
+                padding: const EdgeInsets.all(2.5),
+                decoration: const BoxDecoration(
+                  color: AppColors.subscribeRing,
+                  borderRadius: BorderRadius.all(Radius.circular(40)),
                 ),
-                child: Text(
-                  'Stay tuned 🚀',
-                  style: AppTypography.labelSmall.copyWith(
-                    color: AppColors.primaryBullish,
-                    letterSpacing: 0.5,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+                  decoration: const BoxDecoration(
+                    color: AppColors.cardDark,
+                    borderRadius: BorderRadius.all(Radius.circular(40)),
+                  ),
+                  child: Text(
+                    'Stay tuned 🚀',
+                    style: GoogleFonts.sora(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.white,
+                      letterSpacing: 0.3,
+                    ),
                   ),
                 ),
               ),
@@ -124,3 +130,4 @@ class TabGuard extends StatelessWidget {
     return isLive ? child : ComingSoonScreen(label: label);
   }
 }
+
