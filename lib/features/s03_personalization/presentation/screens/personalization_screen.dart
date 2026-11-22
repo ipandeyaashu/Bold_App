@@ -151,6 +151,7 @@ class _PersonalizationScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.white,
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
@@ -166,12 +167,16 @@ class _PersonalizationScreenState
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text('Configure Your Workspace',
-                        style: AppTypography.titleLarge),
+                        style: AppTypography.titleLarge.copyWith(
+                          color: AppColors.lightText,
+                        )),
                     const SizedBox(height: 8),
                     Text(
                       'Choose your markets, defaults and paper capital. '
                           'You can change these later in Profile.',
-                      style: AppTypography.bodySmall,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.lightTextSoft,
+                      ),
                     ),
                     _section('Exchanges'),
                     _multiChips(['NSE', 'BSE'], _exchanges),
@@ -206,7 +211,9 @@ class _PersonalizationScreenState
                     const SizedBox(height: 6),
                     Text(
                       'Sets how much detail screens show.',
-                      style: AppTypography.bodySmall,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.lightTextSoft,
+                      ),
                     ),
                     const SizedBox(height: 24),
                     _buildRiskNote(),
@@ -234,7 +241,9 @@ class _PersonalizationScreenState
 
   Widget _section(String title) => Padding(
     padding: const EdgeInsets.only(top: 24, bottom: 12),
-    child: Text(title, style: AppTypography.titleMedium),
+    child: Text(title, style: AppTypography.titleMedium.copyWith(
+      color: AppColors.lightText,
+    )),
   );
 
   Widget _chip(String label, bool selected, VoidCallback onTap) {
@@ -242,14 +251,15 @@ class _PersonalizationScreenState
       label: Text(label),
       selected: selected,
       showCheckmark: false,
-      selectedColor: AppColors.elevatedSurface,
-      backgroundColor: AppColors.surface,
+      // On white bg: selected = tinted green fill, unselected = light grey
+      selectedColor: AppColors.primaryBullish.withValues(alpha: 0.12),
+      backgroundColor: const Color(0xFFF2F4F7),
       side: BorderSide(
-        color: selected ? AppColors.primaryBullish : AppColors.border,
+        color: selected ? AppColors.primaryBullish : const Color(0xFFD0D7E2),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       labelStyle: AppTypography.bodyMedium.copyWith(
-        color: selected ? AppColors.primaryBullish : AppColors.secondaryText,
+        color: selected ? AppColors.primaryBullish : AppColors.lightTextSoft,
         fontWeight: FontWeight.w600,
       ),
       onSelected: (_) => onTap(),
@@ -283,7 +293,9 @@ class _PersonalizationScreenState
     return SwitchListTile(
       contentPadding: EdgeInsets.zero,
       dense: true,
-      title: Text(label, style: AppTypography.bodyMedium),
+      title: Text(label, style: AppTypography.bodyMedium.copyWith(
+        color: AppColors.lightText,
+      )),
       value: value,
       activeThumbColor: AppColors.primaryBullish,
       onChanged: (v) => setState(() => onSet(v)),
@@ -319,21 +331,27 @@ class _PersonalizationScreenState
           TextField(
             controller: _customController,
             keyboardType: TextInputType.number,
-            style: AppTypography.tabularFigures,
+            style: AppTypography.tabularFigures.copyWith(
+              color: AppColors.lightText,
+            ),
             decoration: InputDecoration(
               labelText: 'Paper capital',
               prefixText: '₹ ',
-              prefixStyle: AppTypography.bodyMedium,
-              labelStyle: AppTypography.bodySmall,
+              prefixStyle: AppTypography.bodyMedium.copyWith(
+                color: AppColors.lightText,
+              ),
+              labelStyle: AppTypography.bodySmall.copyWith(
+                color: AppColors.lightTextSoft,
+              ),
               filled: true,
-              fillColor: AppColors.surface,
+              fillColor: const Color(0xFFF2F4F7),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: const BorderSide(color: Color(0xFFD0D7E2)),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: const BorderSide(color: Color(0xFFD0D7E2)),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -352,9 +370,9 @@ class _PersonalizationScreenState
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: const Color(0xFFF2F4F7),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: const Color(0xFFD0D7E2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -366,7 +384,9 @@ class _PersonalizationScreenState
               'A risk questionnaire is indicative only and does not '
                   'guarantee suitability. Paper trading carries no real money; '
                   'live markets involve risk.',
-              style: AppTypography.bodySmall,
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColors.lightTextSoft,
+              ),
             ),
           ),
         ],
