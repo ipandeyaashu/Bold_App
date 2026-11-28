@@ -153,7 +153,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           _PillButton(
             text: 'Get Started',
             filled: true,
-            onTap: () => Navigator.pushNamed(context, '/login'),
+            onTap: () => Navigator.pushNamed(context, '/signup'),
           ),
           const SizedBox(height: 12),
           _PillButton(

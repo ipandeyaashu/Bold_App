@@ -1,0 +1,100 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/api_endpoints.dart';
+import '../../core/network/api_client.dart';
+import '../../helper/logger/app_logger.dart';
+import '../../model/user/user_profile.dart';
+import '../auth/auth_repository.dart';
+
+class UserRepository {
+  UserRepository({required ApiClient client, required AuthRepository auth})
+      : _client = client,
+        _auth = auth;
+
+  final ApiClient _client;
+  final AuthRepository _auth;
+
+  Map<String, String> get _headers {
+    final token = _auth.accessToken;
+    if (token == null || token.isEmpty) {
+      throw const ApiException(
+        'Session expired. Please log in again.',
+        statusCode: 401,
+      );
+    }
+    return {'Authorization': 'Bearer $token'};
+  }
+
+  /// GET /api/v1/users/me
+  Future<UserProfile> fetchMe() async {
+    final json = await _guard(() => _client.getJson(
+      ApiEndpoints.userMe,
+      headers: _headers,
+    ));
+    return _parse(json);
+  }
+
+  /// PATCH /api/v1/users/me  → returns the updated profile.
+  /// [profileImageBase64] is only sent when the user picked a new photo.
+  Future<UserProfile> updateMe({
+    required String fullName,
+    required int age,
+    required String mobile,
+    String? profileImageBase64, // raw base64 (no "data:" prefix); null = unchanged
+  }) async {
+    final json = await _guard(() => _client.patchJson(
+      ApiEndpoints.userMe,
+      {
+        'full_name': fullName,
+        'age': age,
+        'mobile': mobile,
+        if (profileImageBase64 != null) 'profile_image': profileImageBase64,
+      },
+      headers: _headers,
+    ));
+    // If the server answers with the user, use it; otherwise re-fetch.
+    if (json['email'] is String) return _parse(json);
+    return fetchMe();
+  }
+
+  /// DELETE /api/v1/users/me
+  Future<void> deleteMe() async {
+    await _guard(() => _client.deleteJson(
+      ApiEndpoints.userMe,
+      headers: _headers,
+    ));
+    AppLogger.success('Account deleted');
+  }
+
+  UserProfile _parse(Map<String, dynamic> json) {
+    try {
+      return UserProfile.fromJson(json);
+    } on FormatException catch (e, st) {
+      AppLogger.e('Profile: unexpected response shape',
+          error: e, stackTrace: st);
+      throw const ApiException('Unexpected response from the server.');
+    }
+  }
+
+  /// The client's default 401 text is about login; here it means the token
+  /// is no longer valid.
+  Future<T> _guard<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on ApiException catch (e) {
+      if (e.isUnauthorized) {
+        throw const ApiException(
+          'Session expired. Please log in again.',
+          statusCode: 401,
+        );
+      }
+      rethrow;
+    }
+  }
+}
+
+final userRepositoryProvider = Provider<UserRepository>((ref) {
+  return UserRepository(
+    client: ref.watch(apiClientProvider),
+    auth: ref.watch(authRepositoryProvider),
+  );
+});

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'main_scaffold.dart';
 import '../features/s01_onboarding/presentation/screens/splash_screen.dart';
 import '../features/s02_auth/presentation/screens/login_screen.dart';
+import '../features/s02_auth/presentation/screens/signup_screen.dart';
 import '../features/s03_personalization/presentation/screens/personalization_screen.dart';
-import '../features/s04_dashboard/presentation/screens/home_dashboard_screen.dart';
 import '../features/s05_market_overview/presentation/screens/market_overview_screen.dart';
 import '../features/s06_watchlist/presentation/screens/watchlist_screen.dart';
 import '../features/s07_charts/presentation/screens/advanced_chart_screen.dart';
@@ -28,6 +28,7 @@ class AppRouter {
   static Map<String, WidgetBuilder> get routes => {
     '/': (context) => const SplashScreen(),
     '/login': (context) => const LoginScreen(),
+    '/signup': (context) => const SignupScreen(),
     '/personalization': (context) => const PersonalizationScreen(),
     '/dashboard': (context) => const MainScaffold(),
     '/market_overview': (context) => const MarketOverviewScreen(),

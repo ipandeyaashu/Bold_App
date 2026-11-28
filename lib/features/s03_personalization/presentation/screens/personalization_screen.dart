@@ -4,6 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/gradient_background.dart';
+import '../../../../helper/logger/app_logger.dart';
+import '../../../../model/auth/signup_request.dart';
+import '../../../s02_auth/providers/signup_provider.dart';
 import '../../providers/workspace_settings_provider.dart';
 
 /// S03 — Workspace Personalization
@@ -86,20 +89,21 @@ class _PersonalizationScreenState
     super.dispose();
   }
 
-  /// Indian digit grouping: 1,00,000
-  String _formatInr(int value) {
-    final s = value.toString();
-    if (s.length <= 3) return '₹$s';
-    final last3 = s.substring(s.length - 3);
-    var rest = s.substring(0, s.length - 3);
-    final parts = <String>[];
-    while (rest.length > 2) {
-      parts.insert(0, rest.substring(rest.length - 2));
-      rest = rest.substring(0, rest.length - 2);
-    }
-    if (rest.isNotEmpty) parts.insert(0, rest);
-    return '₹${parts.join(',')},$last3';
-  }
+  // UNUSED (paper-capital UI hidden) — restore together with _buildCapital:
+  // /// Indian digit grouping: 1,00,000
+  // String _formatInr(int value) {
+  //   final s = value.toString();
+  //   if (s.length <= 3) return '₹$s';
+  //   final last3 = s.substring(s.length - 3);
+  //   var rest = s.substring(0, s.length - 3);
+  //   final parts = <String>[];
+  //   while (rest.length > 2) {
+  //     parts.insert(0, rest.substring(rest.length - 2));
+  //     rest = rest.substring(0, rest.length - 2);
+  //   }
+  //   if (rest.isNotEmpty) parts.insert(0, rest);
+  //   return '₹${parts.join(',')},$last3';
+  // }
 
   void _toggle(Set<String> set, String value) {
     setState(() {
@@ -119,37 +123,74 @@ class _PersonalizationScreenState
     }
     if (_customCapital) {
       final v =
-          int.tryParse(_customController.text.replaceAll(',', '').trim());
+      int.tryParse(_customController.text.replaceAll(',', '').trim());
       if (v == null || v < 10000) {
         setState(
-            () => _error = 'Enter a paper capital of ₹10,000 or more.');
+                () => _error = 'Enter a paper capital of ₹10,000 or more.');
         return;
       }
       _capital = v;
     }
 
-    await ref.read(workspaceSettingsProvider.notifier).save(
-          WorkspaceSettings(
-            exchanges:       Set<String>.from(_exchanges),
-            segments:        Set<String>.from(_segments),
-            watchlists:      Set<String>.from(_watchlists),
-            chartType:       _chartType,
-            timeframe:       _timeframe,
-            language:        _language,
-            priceAlerts:     _priceAlerts,
-            signalAlerts:    _signalAlerts,
-            orderAlerts:     _orderAlerts,
-            paperCapital:    _capital,
-            experienceLevel: _density,
-          ),
-        );
+    final settings = WorkspaceSettings(
+      exchanges:       Set<String>.from(_exchanges),
+      segments:        Set<String>.from(_segments),
+      watchlists:      Set<String>.from(_watchlists),
+      chartType:       _chartType,
+      timeframe:       _timeframe,
+      language:        _language,
+      priceAlerts:     _priceAlerts,
+      signalAlerts:    _signalAlerts,
+      orderAlerts:     _orderAlerts,
+      paperCapital:    _capital,
+      experienceLevel: _density,
+    );
+
+    final signup = ref.read(signupProvider.notifier);
+    final createdAccount = signup.hasPendingSignup;
+
+    // A sign-up is pending → create the account with these choices.
+    if (createdAccount) {
+      final alerts = AlertPreferences(
+        price:  _priceAlerts,
+        signal: _signalAlerts,
+        order:  _orderAlerts,
+      );
+      final ok = await signup.createAccount(
+        SignupPreferences(
+          exchanges:            _exchanges.toList(),
+          segments:             _segments.toList(),
+          watchlists:           _watchlists.toList(),
+          defaultTimeframe:     _timeframe,
+          notificationsEnabled: alerts.anyEnabled,
+          alerts:               alerts,
+        ),
+      );
+      if (!mounted) return;
+      if (!ok) return; // error is shown on this screen
+    }
+
+    // Keep the choices on the device for the rest of the app.
+    await ref.read(workspaceSettingsProvider.notifier).save(settings);
+    AppLogger.i('Workspace settings saved');
 
     if (!mounted) return;
-    Navigator.pushReplacementNamed(context, '/dashboard');
+    if (createdAccount) {
+      // Signup done → back to the login screen.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Account created. Please log in to continue.')),
+      );
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+    } else {
+      Navigator.pushReplacementNamed(context, '/dashboard');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final signupState = ref.watch(signupProvider);
+    final errorText = _error ?? signupState.error;
     return Scaffold(
       backgroundColor: AppColors.white,
       appBar: AppBar(
@@ -187,15 +228,16 @@ class _PersonalizationScreenState
                       ['Nifty 50', 'Bank Nifty', 'Sensex', 'My Watchlist'],
                       _watchlists,
                     ),
-                    _section('Chart Defaults'),
-                    _singleChips(['Candles', 'Line', 'Bars'], _chartType,
-                            (v) => _chartType = v),
-                    const SizedBox(height: 8),
+                    _section('Default Timeframe'),
                     _singleChips(['1m', '5m', '15m', '1h', '1D'], _timeframe,
                             (v) => _timeframe = v),
-                    _section('Language'),
-                    _singleChips(['English', 'हिन्दी'], _language,
-                            (v) => _language = v),
+// NOT IN SIGNUP PAYLOAD (commented, UI hidden): Chart type + Language
+                    // _section('Chart Type'),
+                    // _singleChips(['Candles', 'Line', 'Bars'], _chartType,
+                    // (v) => _chartType = v),
+                    // _section('Language'),
+                    // _singleChips(['English', 'हिन्दी'], _language,
+                    // (v) => _language = v),
                     _section('Alerts'),
                     _alertSwitch('Price alerts', _priceAlerts,
                             (v) => _priceAlerts = v),
@@ -203,24 +245,25 @@ class _PersonalizationScreenState
                             (v) => _signalAlerts = v),
                     _alertSwitch('Paper order updates', _orderAlerts,
                             (v) => _orderAlerts = v),
-                    _section('Virtual Paper Capital'),
-                    _buildCapital(),
-                    _section('Experience Level'),
-                    _singleChips(['Beginner', 'Intermediate', 'Advanced'],
-                        _density, (v) => _density = v),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Sets how much detail screens show.',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.lightTextSoft,
-                      ),
-                    ),
+// NOT IN SIGNUP PAYLOAD (commented, UI hidden): Paper Capital + Experience Level
+                    // _section('Virtual Paper Capital'),
+                    // _buildCapital(),
+                    // _section('Experience Level'),
+                    // _singleChips(['Beginner', 'Intermediate', 'Advanced'],
+                    // _density, (v) => _density = v),
+                    // const SizedBox(height: 6),
+                    // Text(
+                    // 'Sets how much detail screens show.',
+                    // style: AppTypography.bodySmall.copyWith(
+                    // color: AppColors.lightTextSoft,
+                    // ),
+                    // ),
                     const SizedBox(height: 24),
                     _buildRiskNote(),
-                    if (_error != null) ...[
+                    if (errorText != null) ...[
                       const SizedBox(height: 12),
                       Text(
-                        _error!,
+                        errorText,
                         style: AppTypography.bodySmall
                             .copyWith(color: AppColors.bearishLoss),
                       ),
@@ -243,9 +286,16 @@ class _PersonalizationScreenState
                   shape: const StadiumBorder(),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    onTap: _launch,
+                    onTap: signupState.isLoading ? null : _launch,
                     child: Center(
-                      child: Text(
+                      child: signupState.isLoading
+                          ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: AppColors.white),
+                      )
+                          : Text(
                         'Launch Workspace',
                         style: GoogleFonts.sora(
                           fontSize: 15,
@@ -338,68 +388,69 @@ class _PersonalizationScreenState
     );
   }
 
-  Widget _buildCapital() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final p in _capitalPresets)
-              _chip(_formatInr(p), !_customCapital && _capital == p, () {
-                setState(() {
-                  _customCapital = false;
-                  _capital = p;
-                  _error = null;
-                });
-              }),
-            _chip('Custom', _customCapital, () {
-              setState(() {
-                _customCapital = true;
-                _error = null;
-              });
-            }),
-          ],
-        ),
-        if (_customCapital) ...[
-          const SizedBox(height: 12),
-          TextField(
-            controller: _customController,
-            keyboardType: TextInputType.number,
-            style: AppTypography.tabularFigures.copyWith(
-              color: AppColors.lightText,
-            ),
-            decoration: InputDecoration(
-              labelText: 'Paper capital',
-              prefixText: '₹ ',
-              prefixStyle: AppTypography.bodyMedium.copyWith(
-                color: AppColors.lightText,
-              ),
-              labelStyle: AppTypography.bodySmall.copyWith(
-                color: AppColors.lightTextSoft,
-              ),
-              filled: true,
-              fillColor: const Color(0xFFF2F4F7),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: Color(0xFFD0D7E2)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: Color(0xFFD0D7E2)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide:
-                    const BorderSide(color: AppColors.primaryBullish),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
+  // UNUSED (paper-capital UI hidden) — restore with the 'Virtual Paper Capital' section:
+  // Widget _buildCapital() {
+  //   return Column(
+  //     crossAxisAlignment: CrossAxisAlignment.stretch,
+  //     children: [
+  //       Wrap(
+  //         spacing: 8,
+  //         runSpacing: 8,
+  //         children: [
+  //           for (final p in _capitalPresets)
+  //             _chip(_formatInr(p), !_customCapital && _capital == p, () {
+  //               setState(() {
+  //                 _customCapital = false;
+  //                 _capital = p;
+  //                 _error = null;
+  //               });
+  //             }),
+  //           _chip('Custom', _customCapital, () {
+  //             setState(() {
+  //               _customCapital = true;
+  //               _error = null;
+  //             });
+  //           }),
+  //         ],
+  //       ),
+  //       if (_customCapital) ...[
+  //         const SizedBox(height: 12),
+  //         TextField(
+  //           controller: _customController,
+  //           keyboardType: TextInputType.number,
+  //           style: AppTypography.tabularFigures.copyWith(
+  //             color: AppColors.lightText,
+  //           ),
+  //           decoration: InputDecoration(
+  //             labelText: 'Paper capital',
+  //             prefixText: '₹ ',
+  //             prefixStyle: AppTypography.bodyMedium.copyWith(
+  //               color: AppColors.lightText,
+  //             ),
+  //             labelStyle: AppTypography.bodySmall.copyWith(
+  //               color: AppColors.lightTextSoft,
+  //             ),
+  //             filled: true,
+  //             fillColor: const Color(0xFFF2F4F7),
+  //             border: OutlineInputBorder(
+  //               borderRadius: BorderRadius.circular(10),
+  //               borderSide: const BorderSide(color: Color(0xFFD0D7E2)),
+  //             ),
+  //             enabledBorder: OutlineInputBorder(
+  //               borderRadius: BorderRadius.circular(10),
+  //               borderSide: const BorderSide(color: Color(0xFFD0D7E2)),
+  //             ),
+  //             focusedBorder: OutlineInputBorder(
+  //               borderRadius: BorderRadius.circular(10),
+  //               borderSide:
+  //                   const BorderSide(color: AppColors.primaryBullish),
+  //             ),
+  //           ),
+  //         ),
+  //       ],
+  //     ],
+  //   );
+  // }
 
   /// Risk questionnaire disclaimer
   Widget _buildRiskNote() {

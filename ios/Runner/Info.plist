@@ -49,6 +49,15 @@
           </array>
        </dict>
     </dict>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Choose a profile picture</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Take a profile picture</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <true/>
+    </dict>
     <key>UIApplicationSupportsIndirectInputEvents</key>
     <true/>
     <key>UILaunchStoryboardName</key>

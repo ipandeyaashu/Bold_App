@@ -5,6 +5,15 @@ class ApiEndpoints {
   static const String baseUrl = 'https://bold-trading-platform.onrender.com/v1';
   static const String wsStreamUrl = 'wss://bold-trading-platform.onrender.com/v1/stream/market';
 
+  // Auth API (separate host from the rest of the app)
+  static const String authBaseUrl = 'http://189.72.179.174';
+  static const String signup = '$authBaseUrl/api/v1/auth/signup';
+  static const String login = '$authBaseUrl/api/v1/auth/login';
+  static const String logout = '$authBaseUrl/api/v1/auth/logout';
+
+  // Current user (profile) – same host as auth
+  static const String userMe = '$authBaseUrl/api/v1/users/me';
+
   // Auth & Workspace
   static const String otpRequest = '$baseUrl/auth/otp/request';
   static const String otpVerify = '$baseUrl/auth/otp/verify';

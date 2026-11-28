@@ -1,4 +1,4 @@
-# bold_trading_app
+# Bold_App
 
 A new Flutter project.
 

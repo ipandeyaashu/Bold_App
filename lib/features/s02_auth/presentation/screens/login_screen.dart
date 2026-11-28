@@ -10,13 +10,12 @@ import '../../providers/auth_provider.dart';
 
 /// S02 — Authentication
 ///
-///  • Step 1: phone number entry  ("Welcome to BOLD!")
-///  • Step 2: 4-digit OTP verification ("Making sure it's you")
+///  • ACTIVE   : email + password login, then straight into the app.
+///  • COMMENTED: mobile-number field and phone → OTP flow (kept below so it can be restored later).
 ///  • Consent to Terms & Conditions is implied by continuing.
-///  • Broker authentication is separate and uses the provider-approved flow.
 ///
-/// Flow state (phone, otp, loading, error, resend timer) lives in
-/// [authProvider]; this widget only owns the text controllers / focus node.
+/// Flow state (email, password, loading, error) lives in [authProvider];
+/// this widget only owns the text controllers and the show/hide toggle.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -25,10 +24,16 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _phoneController = TextEditingController();
-  final _otpController = TextEditingController();
-  final _otpFocus = FocusNode();
+  final _emailController = TextEditingController();
+  // final _phoneController = TextEditingController(); // MOBILE LOGIN (commented)
+  final _passwordController = TextEditingController();
+  bool _hidePassword = true;
   late final TapGestureRecognizer _termsTap;
+  late final TapGestureRecognizer _signupTap;
+
+  // OTP: controllers / focus (uncomment with the OTP blocks)
+  // final _otpController = TextEditingController();
+  // final _otpFocus = FocusNode();
 
   AuthNotifier get _auth => ref.read(authProvider.notifier);
 
@@ -37,23 +42,45 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.initState();
     _termsTap = TapGestureRecognizer()
       ..onTap = () => _showPolicy('Terms and Conditions');
-    _otpFocus.addListener(() {
-      if (mounted) setState(() {}); // re-draw the active OTP box
-    });
+    _signupTap = TapGestureRecognizer()
+      ..onTap = () => Navigator.pushReplacementNamed(context, '/signup');
+
+    // OTP:
+    // _otpFocus.addListener(() {
+    //   if (mounted) setState(() {}); // re-draw the active OTP box
+    // });
   }
 
   @override
   void dispose() {
     _termsTap.dispose();
-    _phoneController.dispose();
-    _otpController.dispose();
-    _otpFocus.dispose();
+    _signupTap.dispose();
+    _emailController.dispose();
+    // _phoneController.dispose(); // MOBILE LOGIN (commented)
+    _passwordController.dispose();
+    // OTP:
+    // _otpController.dispose();
+    // _otpFocus.dispose();
     super.dispose();
   }
 
   // ---------------------------------------------------------------------------
   // Actions (logic lives in AuthNotifier)
   // ---------------------------------------------------------------------------
+
+  Future<void> _handleLogin() async {
+    FocusScope.of(context).unfocus();
+    final ok = await _auth.loginWithPassword();
+    if (!mounted || !ok) return;
+    // Straight into the app (no OTP, no personalization step).
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      '/dashboard',
+          (route) => false,
+    );
+  }
+
+  /* ───────────────────────── OTP ACTIONS (kept for later) ─────────────────────
 
   Future<void> _handleSendOtp() async {
     FocusScope.of(context).unfocus();
@@ -83,6 +110,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _auth.backToPhone();
     _otpController.clear();
   }
+  ─────────────────────────────────────────────────────────────────────────── */
 
   void _showPolicy(String title) {
     showModalBottomSheet(
@@ -120,37 +148,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final auth = ref.watch(authProvider);
     final mq = MediaQuery.of(context);
 
-    return PopScope(
-      canPop: !auth.otpSent,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _backToPhone();
-      },
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark.copyWith(
-          statusBarColor: Colors.transparent,
-        ),
-        child: Scaffold(
-          resizeToAvoidBottomInset: false,
-          backgroundColor: AppColors.gradientBase,
-          body: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => FocusScope.of(context).unfocus(),
-            child: Stack(
-              children: [
-                const Positioned.fill(child: GradientBackground()),
-                Positioned(
-                  top: mq.padding.top + 24,
-                  left: 21,
-                  child: _buildLogo(),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: _buildSheet(mq, auth),
-                ),
-              ],
-            ),
+    // OTP: wrap the Scaffold again with this to handle back from the OTP step.
+    // return PopScope(
+    //   canPop: !auth.otpSent,
+    //   onPopInvokedWithResult: (didPop, _) {
+    //     if (!didPop) _backToPhone();
+    //   },
+    //   child: ...
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        backgroundColor: AppColors.gradientBase,
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: Stack(
+            children: [
+              const Positioned.fill(child: GradientBackground()),
+              Positioned(
+                top: mq.padding.top + 24,
+                left: 21,
+                child: _buildLogo(),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: _buildSheet(mq, auth),
+              ),
+            ],
           ),
         ),
       ),
@@ -178,7 +207,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Widget _buildSheet(MediaQueryData mq, AuthState auth) {
     final keyboard = mq.viewInsets.bottom;
-    final bottomPad = keyboard > 0 ? keyboard + 16 : 48 + mq.padding.bottom;
+    final bottomPad = keyboard > 0 ? keyboard + 16 : 36 + mq.padding.bottom;
 
     return Container(
       width: double.infinity,
@@ -188,30 +217,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: AnimatedSize(
           duration: const Duration(milliseconds: 220),
           alignment: Alignment.bottomCenter,
-          child: auth.otpSent ? _buildOtpStep(auth) : _buildPhoneStep(auth),
+          // OTP: auth.otpSent ? _buildOtpStep(auth) : _buildLoginStep(auth)
+          child: _buildLoginStep(auth),
         ),
       ),
     );
   }
 
   // ---------------------------------------------------------------------------
-  // Step 1 — Phone
+  // Password login step
   // ---------------------------------------------------------------------------
 
-  Widget _buildPhoneStep(AuthState auth) {
+  Widget _buildLoginStep(AuthState auth) {
     final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
-    final gap = keyboardOpen ? 28.0 : 124.0;
+    final gap = keyboardOpen ? 18.0 : 64.0;
 
     return Column(
-      key: const ValueKey('phone-step'),
+      key: const ValueKey('login-step'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _title('Welcome to BOLD!'),
+        _title('Welcome back!'),
         const SizedBox(height: 11),
-        _subtitle('Begin your journey with us into the world of stock options.'),
-        const SizedBox(height: 33),
-        _inset(_buildPhoneField()),
+        _subtitle('Login with your email and password.'),
+        const SizedBox(height: 28),
+        _inset(_buildEmailField()),
+        // MOBILE LOGIN (commented): _inset(_buildPhoneField()),
+        const SizedBox(height: 14),
+        _inset(_buildPasswordField()),
         SizedBox(
           height: gap,
           child: Align(
@@ -233,10 +266,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         _inset(
           _PillButton(
-            text: 'Login/Sign Up',
-            enabled: auth.phoneComplete,
+            text: 'Login',
+            enabled: auth.canLogin,
             loading: auth.isLoading,
-            onTap: _handleSendOtp,
+            onTap: _handleLogin,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Center(
+          child: Text.rich(
+            TextSpan(
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                letterSpacing: 0.2,
+                color: AppColors.lightTextSoft,
+              ),
+              children: [
+                const TextSpan(text: 'Don’t have an account? '),
+                TextSpan(
+                  text: 'Sign Up',
+                  recognizer: _signupTap,
+                  style: const TextStyle(
+                    color: AppColors.lightText,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 9),
@@ -268,9 +324,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  Widget _buildPhoneField() {
+  Widget _buildEmailField() {
     return Container(
-      height: 38,
+      height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: AppColors.white,
@@ -278,7 +334,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.phone_outlined, size: 18, color: AppColors.lightHint),
+          const Icon(Icons.mail_outline, size: 18, color: AppColors.lightHint),
           Container(
             width: 1,
             height: 12,
@@ -287,27 +343,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
           Expanded(
             child: TextField(
-              controller: _phoneController,
-              keyboardType: TextInputType.phone,
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
               textAlignVertical: TextAlignVertical.center,
+              autocorrect: false,
               cursorColor: AppColors.lightText,
               inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(AuthNotifier.phoneLength),
+                FilteringTextInputFormatter.deny(RegExp(r'\s')),
               ],
               style: GoogleFonts.inter(
                 fontSize: 15,
                 letterSpacing: 0.4,
                 color: AppColors.lightText,
               ),
-              onChanged: _auth.setPhone,
+              onChanged: _auth.setEmail,
               decoration: InputDecoration(
                 isCollapsed: true,
                 filled: false,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
-                hintText: 'Phone Number',
+                hintText: 'Email',
                 hintStyle: GoogleFonts.inter(
                   fontSize: 15,
                   letterSpacing: 0.4,
@@ -321,9 +378,139 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Step 2 — OTP
-  // ---------------------------------------------------------------------------
+  // MOBILE LOGIN (commented) — restore together with setPhone in auth_provider.dart
+  // Widget _buildPhoneField() {
+  //   return Container(
+  //     height: 46,
+  //     padding: const EdgeInsets.symmetric(horizontal: 16),
+  //     decoration: BoxDecoration(
+  //       color: AppColors.white,
+  //       borderRadius: BorderRadius.circular(40),
+  //     ),
+  //     child: Row(
+  //       children: [
+  //         const Icon(Icons.phone_outlined, size: 18, color: AppColors.lightHint),
+  //         Container(
+  //           width: 1,
+  //           height: 12,
+  //           margin: const EdgeInsets.symmetric(horizontal: 9),
+  //           color: AppColors.inputDivider,
+  //         ),
+  //         Expanded(
+  //           child: TextField(
+  //             controller: _phoneController,
+  //             keyboardType: TextInputType.phone,
+  //             textInputAction: TextInputAction.next,
+  //             textAlignVertical: TextAlignVertical.center,
+  //             cursorColor: AppColors.lightText,
+  //             inputFormatters: [
+  //               FilteringTextInputFormatter.digitsOnly,
+  //               LengthLimitingTextInputFormatter(AuthNotifier.phoneLength),
+  //             ],
+  //             style: GoogleFonts.inter(
+  //               fontSize: 15,
+  //               letterSpacing: 0.4,
+  //               color: AppColors.lightText,
+  //             ),
+  //             onChanged: _auth.setPhone,
+  //             decoration: InputDecoration(
+  //               isCollapsed: true,
+  //               filled: false,
+  //               border: InputBorder.none,
+  //               enabledBorder: InputBorder.none,
+  //               focusedBorder: InputBorder.none,
+  //               hintText: 'Mobile Number',
+  //               hintStyle: GoogleFonts.inter(
+  //                 fontSize: 15,
+  //                 letterSpacing: 0.4,
+  //                 color: AppColors.lightHint,
+  //               ),
+  //             ),
+  //           ),
+  //         ),
+  //       ],
+  //     ),
+  //   );
+  // }
+
+  Widget _buildPasswordField() {
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(40),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.lock_outline, size: 18, color: AppColors.lightHint),
+          Container(
+            width: 1,
+            height: 12,
+            margin: const EdgeInsets.symmetric(horizontal: 9),
+            color: AppColors.inputDivider,
+          ),
+          Expanded(
+            child: TextField(
+              controller: _passwordController,
+              obscureText: _hidePassword,
+              enableSuggestions: false,
+              autocorrect: false,
+              keyboardType: TextInputType.visiblePassword,
+              textInputAction: TextInputAction.done,
+              textAlignVertical: TextAlignVertical.center,
+              cursorColor: AppColors.lightText,
+              style: GoogleFonts.inter(
+                fontSize: 15,
+                letterSpacing: 0.4,
+                color: AppColors.lightText,
+              ),
+              onChanged: _auth.setPassword,
+              onSubmitted: (_) {
+                if (ref.read(authProvider).canLogin) _handleLogin();
+              },
+              decoration: InputDecoration(
+                isCollapsed: true,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                hintText: 'Password',
+                hintStyle: GoogleFonts.inter(
+                  fontSize: 15,
+                  letterSpacing: 0.4,
+                  color: AppColors.lightHint,
+                ),
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: () => setState(() => _hidePassword = !_hidePassword),
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Icon(
+                _hidePassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                size: 18,
+                color: AppColors.lightHint,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     OTP UI — kept for later. To bring OTP login back:
+       1. Uncomment this block, the OTP actions, the OTP controllers/focus,
+          and the PopScope in build().
+       2. In _buildSheet use: auth.otpSent ? _buildOtpStep(auth) : _buildLoginStep(auth)
+       3. Restore the OTP code in auth_provider.dart.
+     (_buildLoginStep's button can call _handleSendOtp instead of _handleLogin.)
+     ═══════════════════════════════════════════════════════════════════════════
 
   Widget _buildOtpStep(AuthState auth) {
     return Column(
@@ -482,6 +669,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
   }
+  ═══════════════════════════════════════════════════════════════════════════ */
 
   // ---------------------------------------------------------------------------
   // Shared text pieces
