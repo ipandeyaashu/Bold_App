@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/network/api_client.dart';
 import '../../helper/logger/app_logger.dart';
+import '../../model/user/update_profile_request.dart';
 import '../../model/user/user_profile.dart';
 import '../auth/auth_repository.dart';
 
@@ -33,22 +34,29 @@ class UserRepository {
     return _parse(json);
   }
 
-  /// PATCH /api/v1/users/me  → returns the updated profile.
-  /// [profileImageBase64] is only sent when the user picked a new photo.
+  /// PATCH /api/v1/users/me/profile  → returns the updated profile.
+  ///
+  /// [profileImageBase64] is the photo as a data URI
+  /// ("data:image/jpeg;base64,..."); only sent when a new photo was picked.
+  /// [preferences] is only sent when given (profile screen passes the current
+  /// ones so they are never wiped; Workspace Setup passes the new ones).
   Future<UserProfile> updateMe({
     required String fullName,
     required int age,
     required String mobile,
-    String? profileImageBase64, // raw base64 (no "data:" prefix); null = unchanged
+    String? profileImageBase64, // data URI; null = unchanged
+    UserPreferences? preferences,
   }) async {
+    final body = UpdateProfileRequest(
+      fullName: fullName,
+      mobile: mobile,
+      age: age,
+      profileImage: profileImageBase64,
+      preferences: preferences,
+    );
     final json = await _guard(() => _client.patchJson(
-      ApiEndpoints.userMe,
-      {
-        'full_name': fullName,
-        'age': age,
-        'mobile': mobile,
-        if (profileImageBase64 != null) 'profile_image': profileImageBase64,
-      },
+      ApiEndpoints.userProfile,
+      body.toJson(),
       headers: _headers,
     ));
     // If the server answers with the user, use it; otherwise re-fetch.

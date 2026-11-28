@@ -1,10 +1,10 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/profile_image.dart';
 import '../../../../helper/logger/app_logger.dart';
 import '../../../../model/user/user_profile.dart';
 import '../../providers/profile_provider.dart';
@@ -33,6 +33,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   /// Newly picked photo (already compressed to 80% JPEG quality).
   /// Shown instantly and sent as base64 on Save.
   Uint8List? _pickedImage;
+
+  /// Photo already saved on the server, decoded once (it comes back as a
+  /// base64 data URI, which Image.network cannot show).
+  Uint8List? _savedImage;
 
   bool _saving = false;
 
@@ -67,6 +71,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _emailC.text = p.email;
     _ageC.text = p.age?.toString() ?? '';
     _phoneC.text = p.mobile ?? '';
+    _savedImage = ProfileImage.decode(p.profileImage);
   }
 
   bool _isDirty(UserProfile p) =>
@@ -101,7 +106,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         fullName: _nameC.text.trim(),
         age: int.parse(_ageC.text.trim()),
         mobile: _phoneC.text.trim(),
-        profileImageBase64: image == null ? null : base64Encode(image),
+        profileImageBase64: image == null ? null : ProfileImage.toDataUri(image),
       );
       if (!mounted) return;
       if (image != null) {
@@ -166,7 +171,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  /// Picks a photo, compressed by image_picker to 80% quality and max 1024px.
+  /// Picks a photo, then re-encodes it as a small JPEG (80%, EXIF removed).
   Future<void> _pickImage(ImageSource source) async {
     try {
       final file = await _picker.pickImage(
@@ -176,7 +181,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         maxHeight: 1024,
       );
       if (file == null) return; // cancelled
-      final bytes = await file.readAsBytes();
+      final bytes = await ProfileImage.compress(await file.readAsBytes());
       if (!mounted) return;
       if (bytes.length > _maxImageBytes) {
         _snack('That photo is too large. Please pick a smaller one.');
@@ -338,9 +343,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         child: _Avatar(
                           size: _avatarSize,
                           initial: profile.value?.initial ?? '?',
-                          imageUrl: profile.value?.hasProfileImage == true
+                          imageUrl: _savedImage == null &&
+                              profile.value?.hasProfileImage == true
                               ? profile.value!.profileImage
                               : null,
+                          savedImage: _savedImage,
                           pickedImage: _pickedImage,
                           onEdit: profile.hasValue && !_saving
                               ? _showPhotoOptions
@@ -609,6 +616,7 @@ class _Avatar extends StatelessWidget {
   final double size;
   final String initial;
   final String? imageUrl;
+  final Uint8List? savedImage;
   final Uint8List? pickedImage;
   final VoidCallback? onEdit;
 
@@ -616,6 +624,7 @@ class _Avatar extends StatelessWidget {
     required this.size,
     required this.initial,
     this.imageUrl,
+    this.savedImage,
     this.pickedImage,
     this.onEdit,
   });
@@ -632,10 +641,12 @@ class _Avatar extends StatelessWidget {
       ),
     );
 
-    final inner = pickedImage != null
+    final memoryImage = pickedImage ?? savedImage;
+    final inner = memoryImage != null
         ? ClipOval(
       child: Image.memory(
-        pickedImage!,
+        memoryImage,
+        gaplessPlayback: true,
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,

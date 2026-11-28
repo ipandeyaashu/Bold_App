@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/gradient_background.dart';
 import '../../../../helper/logger/app_logger.dart';
 import '../../../../model/auth/signup_request.dart';
 import '../../../s02_auth/providers/signup_provider.dart';
+import '../../../s20_profile/providers/profile_provider.dart';
 import '../../providers/workspace_settings_provider.dart';
 import '../../../../core/theme/app_text.dart';
 
@@ -183,7 +185,41 @@ class _PersonalizationScreenState
       );
       Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
     } else {
+      // Already logged in → also save the choices on the server profile.
+      await _syncPreferencesToProfile();
+      if (!mounted) return;
       Navigator.pushReplacementNamed(context, '/dashboard');
+    }
+  }
+
+  /// Sends the chosen preferences to /api/v1/users/me/profile. They are
+  /// already stored on the device, so a failure only shows a message and the
+  /// user continues to the dashboard.
+  Future<void> _syncPreferencesToProfile() async {
+    // profileProvider is autoDispose → keep it alive during the request.
+    final keepAlive = ref.listenManual(profileProvider, (_, __) {});
+    try {
+      await ref.read(profileProvider.notifier).savePreferences(
+        exchanges:        _exchanges.toList(),
+        segments:         _segments.toList(),
+        watchlists:       _watchlists.toList(),
+        defaultTimeframe: _timeframe,
+        alerts: {
+          'price':  _priceAlerts,
+          'signal': _signalAlerts,
+          'order':  _orderAlerts,
+        },
+      );
+    } on ApiException catch (e) {
+      if (mounted && !e.isUnauthorized) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Saved on this device. ${e.message}')),
+        );
+      }
+    } catch (e, st) {
+      AppLogger.e('Preferences sync failed', error: e, stackTrace: st);
+    } finally {
+      keepAlive.close();
     }
   }
 

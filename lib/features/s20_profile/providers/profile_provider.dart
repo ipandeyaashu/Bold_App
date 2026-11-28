@@ -16,11 +16,40 @@ class ProfileNotifier extends AsyncNotifier<UserProfile> {
     required String mobile,
     String? profileImageBase64,
   }) async {
+    final current = await future;
     final updated = await ref.read(userRepositoryProvider).updateMe(
       fullName: fullName,
       age: age,
       mobile: mobile,
       profileImageBase64: profileImageBase64,
+      preferences: current.preferences, // keep existing preferences
+    );
+    if (ref.mounted) state = AsyncData(updated);
+    return updated;
+  }
+
+  /// Saves only the preferences (used by Workspace Setup). Name / age / mobile
+  /// are re-sent unchanged from the loaded profile. Throws [ApiException].
+  Future<UserProfile> savePreferences({
+    required List<String> exchanges,
+    required List<String> segments,
+    required List<String> watchlists,
+    required String defaultTimeframe,
+    required Map<String, bool> alerts,
+  }) async {
+    final current = await future;
+    final updated = await ref.read(userRepositoryProvider).updateMe(
+      fullName: current.fullName,
+      age: current.age ?? 18,
+      mobile: current.mobile ?? '',
+      preferences: current.preferences.copyWith(
+        exchanges: exchanges,
+        segments: segments,
+        watchlists: watchlists,
+        defaultTimeframe: defaultTimeframe,
+        alerts: alerts,
+        notificationsEnabled: alerts.values.any((v) => v),
+      ),
     );
     if (ref.mounted) state = AsyncData(updated);
     return updated;

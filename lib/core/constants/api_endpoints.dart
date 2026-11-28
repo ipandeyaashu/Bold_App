@@ -13,6 +13,7 @@ class ApiEndpoints {
 
   // Current user (profile) – same host as auth
   static const String userMe = '$authBaseUrl/api/v1/users/me';
+  static const String userProfile = '$authBaseUrl/api/v1/users/me/profile';
 
   // Auth & Workspace
   static const String otpRequest = '$baseUrl/auth/otp/request';

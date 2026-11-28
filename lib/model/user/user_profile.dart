@@ -85,6 +85,45 @@ class UserPreferences {
     this.alerts = const {},
   });
 
+  /// JSON for the `preferences` object of PUT/PATCH /users/me/profile.
+  Map<String, dynamic> toJson() => {
+    'market': market,
+    'timezone': timezone,
+    'currency': currency,
+    'default_timeframe': defaultTimeframe,
+    'theme': theme,
+    'notifications_enabled': notificationsEnabled,
+    'exchanges': exchanges,
+    'segments': segments,
+    'watchlists': watchlists,
+    'alerts': alerts,
+  };
+
+  UserPreferences copyWith({
+    String? market,
+    String? timezone,
+    String? currency,
+    String? defaultTimeframe,
+    String? theme,
+    bool? notificationsEnabled,
+    List<String>? exchanges,
+    List<String>? segments,
+    List<String>? watchlists,
+    Map<String, bool>? alerts,
+  }) =>
+      UserPreferences(
+        market: market ?? this.market,
+        timezone: timezone ?? this.timezone,
+        currency: currency ?? this.currency,
+        defaultTimeframe: defaultTimeframe ?? this.defaultTimeframe,
+        theme: theme ?? this.theme,
+        notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+        exchanges: exchanges ?? this.exchanges,
+        segments: segments ?? this.segments,
+        watchlists: watchlists ?? this.watchlists,
+        alerts: alerts ?? this.alerts,
+      );
+
   factory UserPreferences.fromJson(Map<String, dynamic> json) {
     List<String> list(String key) =>
         (json[key] as List?)?.map((e) => e.toString()).toList() ?? const [];
