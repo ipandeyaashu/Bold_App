@@ -13,12 +13,21 @@ class CurvedHeader extends StatelessWidget {
   final VoidCallback? onInfo; // shows the "i" badge when not null
   final VoidCallback? onBell;
 
+  /// When set, a back arrow replaces the menu icon (for pushed screens that
+  /// have no drawer, e.g. Notifications & Alerts).
+  final VoidCallback? onBack;
+
+  /// Set to false to hide the bell (e.g. on the alerts screen itself).
+  final bool showBell;
+
   const CurvedHeader({
     super.key,
     required this.title,
     this.subtitle,
     this.onInfo,
     this.onBell,
+    this.onBack,
+    this.showBell = true,
   });
 
   @override
@@ -30,11 +39,24 @@ class CurvedHeader extends StatelessWidget {
         children: [
           const Positioned.fill(child: GradientHeaderBackground()),
 
-          // Menu (opens the drawer)
+          // Back arrow (pushed screens) or menu (opens the drawer)
           Positioned(
             top: 52,
             left: 12,
-            child: Builder(
+            child: onBack != null
+                ? GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onBack,
+              child: const Padding(
+                padding: EdgeInsets.all(10),
+                child: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 20,
+                  color: AppColors.white,
+                ),
+              ),
+            )
+                : Builder(
               builder: (ctx) => GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => Scaffold.maybeOf(ctx)?.openDrawer(),
@@ -47,19 +69,20 @@ class CurvedHeader extends StatelessWidget {
           ),
 
           // Bell
-          Positioned(
-            top: 51,
-            right: 16,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onBell ?? () => Navigator.pushNamed(context, '/alerts'),
-              child: const Icon(
-                Icons.notifications_none_rounded,
-                size: 28,
-                color: AppColors.white,
+          if (showBell)
+            Positioned(
+              top: 51,
+              right: 16,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onBell ?? () => Navigator.pushNamed(context, '/alerts'),
+                child: const Icon(
+                  Icons.notifications_none_rounded,
+                  size: 28,
+                  color: AppColors.white,
+                ),
               ),
             ),
-          ),
 
           // Title (+ info badge)
           Positioned(

@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/profile_image.dart';
+import '../../../../core/widgets/app_dialog.dart';
 import '../../../../helper/logger/app_logger.dart';
 import '../../../../model/user/user_profile.dart';
 import '../../providers/profile_provider.dart';
@@ -195,12 +196,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _logout() async {
-    final ok = await _confirm(
+    final ok = await AppDialogs.confirm(
+      context,
       title: 'Log out?',
       message: 'You will need to log in again to continue.',
-      action: 'Log out',
+      confirmText: 'Log out',
+      icon: Icons.logout_rounded,
     );
-    if (ok != true) return;
+    if (!ok || !mounted) return;
 
     setState(() => _saving = true); // blocks double taps while the API runs
     try {
@@ -222,20 +225,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  /// Opens the password popup. The popup itself calls DELETE /users/me and
-  /// shows the server's message inline if the password is wrong, so it only
-  /// closes (with `true`) once the account is really deleted.
+  /// Password popup: it calls DELETE /users/me itself and shows the server's
+  /// message inline on failure, closing only once the account is deleted.
   Future<void> _deleteAccount() async {
-    final deleted = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => _DeleteAccountDialog(
-        onDelete: (password) => ref
-            .read(profileProvider.notifier)
-            .deleteAccount(currentPassword: password),
-      ),
+    final deleted = await AppDialogs.confirmWithPassword(
+      context,
+      title: 'Delete account?',
+      message: 'This will permanently delete your account and data. '
+          'This cannot be undone. Enter your current password to confirm.',
+      confirmText: 'Delete',
+      onSubmit: (password) => ref
+          .read(profileProvider.notifier)
+          .deleteAccount(currentPassword: password),
     );
-    if (deleted != true || !mounted) return;
+    if (!deleted || !mounted) return;
     _goToLogin();
   }
 
@@ -255,36 +258,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
-  }
-
-  Future<bool?> _confirm({
-    required String title,
-    required String message,
-    required String action,
-    bool destructive = false,
-  }) {
-    return showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              action,
-              style: destructive
-                  ? const TextStyle(color: AppColors.bearishLoss)
-                  : null,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   // ── UI ────────────────────────────────────────────────────────────────────
@@ -768,322 +741,6 @@ class _PillButton extends StatelessWidget {
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: AppColors.white,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-
-// -----------------------------------------------------------------------------
-// Delete-account popup: asks for the current password, calls the API and shows
-// the server's own error message (e.g. wrong password) inside the popup.
-// -----------------------------------------------------------------------------
-
-class _DeleteAccountDialog extends StatefulWidget {
-  /// Performs the delete. Must throw [ApiException] on failure.
-  final Future<void> Function(String password) onDelete;
-
-  const _DeleteAccountDialog({required this.onDelete});
-
-  @override
-  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
-}
-
-class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
-  final _passwordC = TextEditingController();
-  bool _hidePassword = true;
-  bool _loading = false;
-  String? _error; // exact message from the server
-
-  @override
-  void initState() {
-    super.initState();
-    _passwordC.addListener(() {
-      if (!mounted) return;
-      // Clear the old error as soon as the user edits the password.
-      setState(() => _error = null);
-    });
-  }
-
-  @override
-  void dispose() {
-    _passwordC.dispose();
-    super.dispose();
-  }
-
-  bool get _canSubmit => _passwordC.text.isNotEmpty && !_loading;
-
-  Future<void> _submit() async {
-    if (!_canSubmit) return;
-    FocusScope.of(context).unfocus();
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      await widget.onDelete(_passwordC.text);
-      if (mounted) Navigator.pop(context, true);
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = e.message; // shown exactly as the server sent it
-      });
-    } catch (e, st) {
-      AppLogger.e('Profile: delete failed', error: e, stackTrace: st);
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = 'Could not delete your account. Try again.';
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final hasError = _error != null;
-
-    return PopScope(
-      canPop: !_loading, // no dismissing mid-request
-      child: Dialog(
-        backgroundColor: AppColors.white,
-        surfaceTintColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.lightError.withValues(alpha: 0.10),
-                  ),
-                  child: const Icon(
-                    Icons.delete_outline_rounded,
-                    size: 26,
-                    color: AppColors.lightError,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Delete account?',
-                textAlign: TextAlign.center,
-                style: appTs(
-                  role: AppTextRole.body,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.lightText,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'This will permanently delete your account and data. '
-                    'This cannot be undone. Enter your current password to confirm.',
-                textAlign: TextAlign.center,
-                style: appTs(
-                  role: AppTextRole.body,
-                  fontSize: 14,
-                  height: 1.4,
-                  color: AppColors.lightTextSoft,
-                ),
-              ),
-              const SizedBox(height: 20),
-              _buildPasswordField(hasError),
-              if (hasError) ...[
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(
-                    _error!,
-                    style: appTs(
-                      role: AppTextRole.body,
-                      fontSize: 13,
-                      color: AppColors.lightError,
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 22),
-              Row(
-                children: [
-                  Expanded(
-                    child: _DialogButton(
-                      text: 'Cancel',
-                      outlined: true,
-                      enabled: !_loading,
-                      onTap: () => Navigator.pop(context, false),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _DialogButton(
-                      text: 'Delete',
-                      enabled: _canSubmit,
-                      loading: _loading,
-                      onTap: _submit,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPasswordField(bool hasError) {
-    return Container(
-      height: 46,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(40),
-        border: Border.all(
-          color: hasError ? AppColors.lightError : AppColors.lightTextSoft,
-          width: 1.2,
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.lock_outline,
-            size: 18,
-            color: hasError ? AppColors.lightError : AppColors.lightText,
-          ),
-          Container(
-            width: 1,
-            height: 12,
-            margin: const EdgeInsets.symmetric(horizontal: 9),
-            color: AppColors.inputDivider,
-          ),
-          Expanded(
-            child: TextField(
-              controller: _passwordC,
-              enabled: !_loading,
-              autofocus: true,
-              obscureText: _hidePassword,
-              enableSuggestions: false,
-              autocorrect: false,
-              keyboardType: TextInputType.visiblePassword,
-              textInputAction: TextInputAction.done,
-              textAlignVertical: TextAlignVertical.center,
-              cursorColor: AppColors.lightText,
-              onSubmitted: (_) => _submit(),
-              style: appTs(
-                role: AppTextRole.body,
-                fontSize: 15,
-                letterSpacing: 0.4,
-                color: AppColors.lightText,
-              ),
-              decoration: InputDecoration(
-                isCollapsed: true,
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                hintText: 'Current password',
-                hintStyle: appTs(
-                  role: AppTextRole.body,
-                  fontSize: 15,
-                  letterSpacing: 0.4,
-                  color: AppColors.lightHint,
-                ),
-              ),
-            ),
-          ),
-          GestureDetector(
-            onTap: () => setState(() => _hidePassword = !_hidePassword),
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Icon(
-                _hidePassword
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
-                size: 18,
-                color: AppColors.lightHint,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Pill button used inside the popup: dark when filled, outlined for Cancel.
-class _DialogButton extends StatelessWidget {
-  final String text;
-  final bool enabled;
-  final bool loading;
-  final bool outlined;
-  final VoidCallback onTap;
-
-  const _DialogButton({
-    required this.text,
-    required this.enabled,
-    required this.onTap,
-    this.loading = false,
-    this.outlined = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final filled = !outlined;
-    final bg = outlined
-        ? AppColors.white
-        : (enabled || loading
-        ? AppColors.buttonEnabled
-        : AppColors.buttonDisabled);
-
-    return SizedBox(
-      height: 44,
-      child: Material(
-        color: bg,
-        shape: StadiumBorder(
-          side: outlined
-              ? const BorderSide(color: AppColors.lightTextSoft, width: 1.2)
-              : BorderSide.none,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: enabled && !loading ? onTap : null,
-          child: Center(
-            child: loading
-                ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.white,
-              ),
-            )
-                : Text(
-              text,
-              style: appTs(
-                role: AppTextRole.body,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: filled
-                    ? AppColors.white
-                    : (enabled
-                    ? AppColors.lightText
-                    : AppColors.lightHint),
-              ),
             ),
           ),
         ),
