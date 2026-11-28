@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/gradient_background.dart';
 import '../../providers/onboarding_provider.dart';
+import '../../../../core/theme/app_text.dart';
 
 /// S01 — Splash and Onboarding
 ///
@@ -110,25 +110,23 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           ),
         ),
         const SizedBox(height: 18),
-        Text(
-          'BOLD',
-          style: GoogleFonts.sora(
-            fontSize: 34,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.0,
-            color: AppColors.lightText,
-          ),
+        context.reusableText(
+          text: 'BOLD',
+          role: AppTextRole.heading,
+          fontSize: 34,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.0,
+          color: AppColors.lightText,
         ),
         const SizedBox(height: 8),
-        Text(
-          'INSTITUTIONAL EQUITIES & DERIVATIVES',
+        context.reusableText(
+          text: 'INSTITUTIONAL EQUITIES & DERIVATIVES',
+          role: AppTextRole.body,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 1.5,
+          color: AppColors.lightTextSoft,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.5,
-            color: AppColors.lightTextSoft,
-          ),
         ),
       ],
     );
@@ -188,26 +186,25 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               child: Icon(slide.icon, size: 26, color: AppColors.lightText),
             ),
             const SizedBox(height: 14),
-            Text(
-              slide.title,
+            context.reusableText(
+              text: slide.title,
+              role: AppTextRole.heading,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+              color: AppColors.lightText,
               textAlign: TextAlign.center,
-              style: GoogleFonts.sora(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.2,
-                color: AppColors.lightText,
-              ),
             ),
             const SizedBox(height: 8),
-            Text(
-              slide.description,
+            context.reusableText(
+              text: slide.description,
+              role: AppTextRole.body,
+              fontWeight: FontWeight.w400,
+              fontSize: 15,
+              height: 1.4,
+              letterSpacing: 0.2,
+              color: AppColors.lightTextSoft,
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 15,
-                height: 1.4,
-                letterSpacing: 0.2,
-                color: AppColors.lightTextSoft,
-              ),
             ),
           ],
         );
@@ -248,13 +245,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           const Icon(Icons.shield_outlined, size: 20, color: AppColors.lightWarning),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              'Paper trading only. Markets involve risk; simulated results do not guarantee real performance.',
-              style: GoogleFonts.inter(
-                fontSize: 12.5,
-                height: 1.35,
-                color: AppColors.lightTextSoft,
-              ),
+            child: context.reusableText(
+              text: 'Paper trading only. Markets involve risk; simulated results do not guarantee real performance.',
+              role: AppTextRole.body,
+              fontWeight: FontWeight.w400,
+              fontSize: 12.5,
+              height: 1.35,
+              color: AppColors.lightTextSoft,
             ),
           ),
         ],
@@ -289,13 +286,12 @@ class _PillButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Center(
-            child: Text(
-              text,
-              style: GoogleFonts.inter(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: filled ? AppColors.white : AppColors.lightText,
-              ),
+            child: context.reusableText(
+              text: text,
+              role: AppTextRole.body,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: filled ? AppColors.white : AppColors.lightText,
             ),
           ),
         ),

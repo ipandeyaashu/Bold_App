@@ -96,4 +96,11 @@ class AppColors {
   static const List<double> cardSweepStops = [
     0.00, 0.15, 0.22, 0.27, 0.36, 0.40, 0.50, 0.625, 0.75, 0.81, 0.89, 1.00,
   ];
+
+  // ── System chrome ─────────────────────────────────────────────────────────
+  static const Color systemNavigationBar = surface; // was Color(0xFF121923) in main.dart
+
+  // ── Light form fields (personalization chips / inputs) ────────────────────
+  static const Color lightFieldFill = Color(0xFFF2F4F7);
+  static const Color lightFieldBorder = Color(0xFFD0D7E2);
 }

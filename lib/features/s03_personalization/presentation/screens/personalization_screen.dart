@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/gradient_background.dart';
@@ -8,6 +7,7 @@ import '../../../../helper/logger/app_logger.dart';
 import '../../../../model/auth/signup_request.dart';
 import '../../../s02_auth/providers/signup_provider.dart';
 import '../../providers/workspace_settings_provider.dart';
+import '../../../../core/theme/app_text.dart';
 
 /// S03 — Workspace Personalization
 ///
@@ -295,14 +295,13 @@ class _PersonalizationScreenState
                         child: CircularProgressIndicator(
                             strokeWidth: 2, color: AppColors.white),
                       )
-                          : Text(
-                        'Launch Workspace',
-                        style: GoogleFonts.sora(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.white,
-                          letterSpacing: 0.3,
-                        ),
+                          : context.reusableText(
+                        text: 'Launch Workspace',
+                        role: AppTextRole.heading,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.white,
+                        letterSpacing: 0.3,
                       ),
                     ),
                   ),
@@ -332,20 +331,19 @@ class _PersonalizationScreenState
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? AppColors.cardDark : const Color(0xFFF2F4F7),
+            color: selected ? AppColors.cardDark : AppColors.lightFieldFill,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: selected ? AppColors.subscribeRing : const Color(0xFFD0D7E2),
+              color: selected ? AppColors.subscribeRing : AppColors.lightFieldBorder,
               width: selected ? 1.5 : 1.0,
             ),
           ),
-          child: Text(
-            label,
-            style: GoogleFonts.sora(
-              fontSize: 13.5,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: selected ? AppColors.white : AppColors.lightTextSoft,
-            ),
+          child: context.reusableText(
+            text: label,
+            role: AppTextRole.heading,
+            fontSize: 13.5,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? AppColors.white : AppColors.lightTextSoft,
           ),
         ),
       ),
@@ -431,14 +429,14 @@ class _PersonalizationScreenState
   //               color: AppColors.lightTextSoft,
   //             ),
   //             filled: true,
-  //             fillColor: const Color(0xFFF2F4F7),
+  //             fillColor: AppColors.lightFieldFill,
   //             border: OutlineInputBorder(
   //               borderRadius: BorderRadius.circular(10),
-  //               borderSide: const BorderSide(color: Color(0xFFD0D7E2)),
+  //               borderSide: const BorderSide(color: AppColors.lightFieldBorder),
   //             ),
   //             enabledBorder: OutlineInputBorder(
   //               borderRadius: BorderRadius.circular(10),
-  //               borderSide: const BorderSide(color: Color(0xFFD0D7E2)),
+  //               borderSide: const BorderSide(color: AppColors.lightFieldBorder),
   //             ),
   //             focusedBorder: OutlineInputBorder(
   //               borderRadius: BorderRadius.circular(10),
@@ -457,9 +455,9 @@ class _PersonalizationScreenState
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF2F4F7),
+        color: AppColors.lightFieldFill,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFD0D7E2)),
+        border: Border.all(color: AppColors.lightFieldBorder),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

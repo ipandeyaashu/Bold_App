@@ -2,11 +2,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/gradient_background.dart';
 import '../../providers/auth_provider.dart';
+import '../../../../core/theme/app_text.dart';
 
 /// S02 — Authentication
 ///
@@ -253,13 +253,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ? null
                 : Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Text(
-                auth.error!,
+              child: context.reusableText(
+                text: auth.error!,
+                role: AppTextRole.body,
+                fontWeight: FontWeight.w400,
+                fontSize: 12.5,
+                color: AppColors.lightError,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
-                  fontSize: 12.5,
-                  color: AppColors.lightError,
-                ),
               ),
             ),
           ),
@@ -276,7 +276,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         Center(
           child: Text.rich(
             TextSpan(
-              style: GoogleFonts.inter(
+              style: appTs(
+                role: AppTextRole.body,
                 fontSize: 14,
                 letterSpacing: 0.2,
                 color: AppColors.lightTextSoft,
@@ -300,7 +301,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text.rich(
             TextSpan(
-              style: GoogleFonts.inter(
+              style: appTs(
+                role: AppTextRole.body,
                 fontSize: 13,
                 letterSpacing: 0.2,
                 color: AppColors.lightTextSoft,
@@ -352,7 +354,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               inputFormatters: [
                 FilteringTextInputFormatter.deny(RegExp(r'\s')),
               ],
-              style: GoogleFonts.inter(
+              style: appTs(
+                role: AppTextRole.body,
                 fontSize: 15,
                 letterSpacing: 0.4,
                 color: AppColors.lightText,
@@ -365,7 +368,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 hintText: 'Email',
-                hintStyle: GoogleFonts.inter(
+                hintStyle: appTs(
+                  role: AppTextRole.body,
                   fontSize: 15,
                   letterSpacing: 0.4,
                   color: AppColors.lightHint,
@@ -407,7 +411,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   //               FilteringTextInputFormatter.digitsOnly,
   //               LengthLimitingTextInputFormatter(AuthNotifier.phoneLength),
   //             ],
-  //             style: GoogleFonts.inter(
+  //             style: appTs(role: AppTextRole.body,
   //               fontSize: 15,
   //               letterSpacing: 0.4,
   //               color: AppColors.lightText,
@@ -420,7 +424,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   //               enabledBorder: InputBorder.none,
   //               focusedBorder: InputBorder.none,
   //               hintText: 'Mobile Number',
-  //               hintStyle: GoogleFonts.inter(
+  //               hintStyle: appTs(role: AppTextRole.body,
   //                 fontSize: 15,
   //                 letterSpacing: 0.4,
   //                 color: AppColors.lightHint,
@@ -460,7 +464,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               textInputAction: TextInputAction.done,
               textAlignVertical: TextAlignVertical.center,
               cursorColor: AppColors.lightText,
-              style: GoogleFonts.inter(
+              style: appTs(
+                role: AppTextRole.body,
                 fontSize: 15,
                 letterSpacing: 0.4,
                 color: AppColors.lightText,
@@ -476,7 +481,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 hintText: 'Password',
-                hintStyle: GoogleFonts.inter(
+                hintStyle: appTs(
+                  role: AppTextRole.body,
                   fontSize: 15,
                   letterSpacing: 0.4,
                   color: AppColors.lightHint,
@@ -535,7 +541,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 : Text(
               auth.error!,
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
+              style: appTs(role: AppTextRole.body,
                 fontSize: 12.5,
                 color: AppColors.lightError,
               ),
@@ -622,7 +628,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: filled
           ? Text(
         otp[index],
-        style: GoogleFonts.sora(
+        style: appTs(role: AppTextRole.heading,
           fontSize: 17,
           fontWeight: FontWeight.w700,
           color: AppColors.lightText,
@@ -633,7 +639,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Widget _buildResendRow(AuthState auth) {
-    final base = GoogleFonts.inter(
+    final base = appTs(role: AppTextRole.body,
       fontSize: 15,
       letterSpacing: 0.3,
       color: AppColors.lightTextSoft,
@@ -681,16 +687,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget _title(String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Text(
-        text,
+      child: context.reusableText(
+        text: text,
+        role: AppTextRole.heading,
+        fontSize: 30,
+        fontWeight: FontWeight.w700,
+        height: 1.4,
+        letterSpacing: -0.3,
+        color: AppColors.lightText,
         textAlign: TextAlign.center,
-        style: GoogleFonts.sora(
-          fontSize: 30,
-          fontWeight: FontWeight.w700,
-          height: 1.4,
-          letterSpacing: -0.3,
-          color: AppColors.lightText,
-        ),
       ),
     );
   }
@@ -698,15 +703,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget _subtitle(String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Text(
-        text,
+      child: context.reusableText(
+        text: text,
+        role: AppTextRole.body,
+        fontWeight: FontWeight.w400,
+        fontSize: 17,
+        height: 1.4,
+        letterSpacing: 0.3,
+        color: AppColors.lightTextSoft,
         textAlign: TextAlign.center,
-        style: GoogleFonts.inter(
-          fontSize: 17,
-          height: 1.4,
-          letterSpacing: 0.3,
-          color: AppColors.lightTextSoft,
-        ),
       ),
     );
   }
@@ -749,13 +754,12 @@ class _PillButton extends StatelessWidget {
                 color: AppColors.white,
               ),
             )
-                : Text(
-              text,
-              style: GoogleFonts.inter(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.white,
-              ),
+                : context.reusableText(
+              text: text,
+              role: AppTextRole.body,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.white,
             ),
           ),
         ),

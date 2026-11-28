@@ -2,10 +2,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/gradient_background.dart';
 import '../../providers/signup_provider.dart';
+import '../../../../core/theme/app_text.dart';
 
 /// S02 — Sign up ("Tell us more about you")
 ///
@@ -285,13 +285,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         if (s.error != null)
           Padding(
             padding: const EdgeInsets.only(top: 2, bottom: 4),
-            child: Text(
-              s.error!,
+            child: context.reusableText(
+              text: s.error!,
+              role: AppTextRole.body,
+              fontWeight: FontWeight.w400,
+              fontSize: 12.5,
+              color: AppColors.lightError,
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 12.5,
-                color: AppColors.lightError,
-              ),
             ),
           ),
         const SizedBox(height: 14),
@@ -307,7 +307,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         Center(
           child: Text.rich(
             TextSpan(
-              style: GoogleFonts.inter(
+              style: appTs(
+                role: AppTextRole.body,
                 fontSize: 14,
                 letterSpacing: 0.2,
                 color: AppColors.lightTextSoft,
@@ -353,13 +354,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             alignment: Alignment.bottomCenter,
             child: s.error == null
                 ? null
-                : Text(
-              s.error!,
+                : context.reusableText(
+              text: s.error!,
+              role: AppTextRole.body,
+              fontWeight: FontWeight.w400,
+              fontSize: 12.5,
+              color: AppColors.lightError,
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 12.5,
-                color: AppColors.lightError,
-              ),
             ),
           ),
         ),
@@ -380,13 +381,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             behavior: HitTestBehavior.opaque,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-              child: Text(
-                isEmail ? 'Change email' : 'Change details',
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.lightText,
-                ),
+              child: context.reusableText(
+                text: isEmail ? 'Change email' : 'Change details',
+                role: AppTextRole.body,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.lightText,
               ),
             ),
           ),
@@ -459,20 +459,20 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         ),
       ),
       child: filled
-          ? Text(
-        otp[index],
-        style: GoogleFonts.sora(
-          fontSize: 17,
-          fontWeight: FontWeight.w700,
-          color: AppColors.lightText,
-        ),
+          ? context.reusableText(
+        text: otp[index],
+        role: AppTextRole.heading,
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+        color: AppColors.lightText,
       )
           : null,
     );
   }
 
   Widget _buildResendRow(SignupState s) {
-    final base = GoogleFonts.inter(
+    final base = appTs(
+      role: AppTextRole.body,
       fontSize: 15,
       letterSpacing: 0.3,
       color: AppColors.lightTextSoft,
@@ -565,7 +565,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     cursorColor: AppColors.lightText,
                     inputFormatters: formatters,
                     onChanged: onChanged,
-                    style: GoogleFonts.inter(
+                    style: appTs(
+                      role: AppTextRole.body,
                       fontSize: 15,
                       letterSpacing: 0.4,
                       color: AppColors.lightText,
@@ -577,7 +578,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
                       hintText: hint,
-                      hintStyle: GoogleFonts.inter(
+                      hintStyle: appTs(
+                        role: AppTextRole.body,
                         fontSize: 15,
                         letterSpacing: 0.4,
                         color: AppColors.lightHint,
@@ -606,12 +608,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           if (showError)
             Padding(
               padding: const EdgeInsets.only(top: 4, left: 16),
-              child: Text(
-                error,
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  color: AppColors.lightError,
-                ),
+              child: context.reusableText(
+                text: error,
+                role: AppTextRole.body,
+                fontWeight: FontWeight.w400,
+                fontSize: 12,
+                color: AppColors.lightError,
               ),
             ),
         ],
@@ -629,16 +631,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   Widget _title(String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Text(
-        text,
+      child: context.reusableText(
+        text: text,
+        role: AppTextRole.heading,
+        fontSize: 30,
+        fontWeight: FontWeight.w700,
+        height: 1.4,
+        letterSpacing: -0.3,
+        color: AppColors.lightText,
         textAlign: TextAlign.center,
-        style: GoogleFonts.sora(
-          fontSize: 30,
-          fontWeight: FontWeight.w700,
-          height: 1.4,
-          letterSpacing: -0.3,
-          color: AppColors.lightText,
-        ),
       ),
     );
   }
@@ -646,15 +647,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   Widget _subtitle(String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Text(
-        text,
+      child: context.reusableText(
+        text: text,
+        role: AppTextRole.body,
+        fontWeight: FontWeight.w400,
+        fontSize: 17,
+        height: 1.4,
+        letterSpacing: 0.3,
+        color: AppColors.lightTextSoft,
         textAlign: TextAlign.center,
-        style: GoogleFonts.inter(
-          fontSize: 17,
-          height: 1.4,
-          letterSpacing: 0.3,
-          color: AppColors.lightTextSoft,
-        ),
       ),
     );
   }
@@ -697,13 +698,12 @@ class _PillButton extends StatelessWidget {
                 color: AppColors.white,
               ),
             )
-                : Text(
-              text,
-              style: GoogleFonts.inter(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.white,
-              ),
+                : context.reusableText(
+              text: text,
+              role: AppTextRole.body,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.white,
             ),
           ),
         ),

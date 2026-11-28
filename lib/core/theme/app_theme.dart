@@ -25,6 +25,14 @@ class AppTheme {
           side: BorderSide(color: AppColors.border, width: 1),
         ),
       ),
+      textTheme: TextTheme(
+        displayLarge: AppTypography.displayLarge,
+        titleLarge: AppTypography.titleLarge,
+        titleMedium: AppTypography.titleMedium,
+        bodyMedium: AppTypography.bodyMedium,
+        bodySmall: AppTypography.bodySmall,
+        labelSmall: AppTypography.labelSmall,
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.appBackground,
         elevation: 0,

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/exited_call_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
 import '../../../../core/widgets/gradient_card.dart';
 import '../../providers/research_provider.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/app_text.dart';
 
 /// S09 — Research: recommendations (Options & Futures) and exited calls.
 ///
@@ -60,24 +61,23 @@ class InstrumentResearchScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: GoogleFonts.sora(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: AppColors.lightText,
-              ),
+            context.reusableText(
+              text: title,
+              role: AppTextRole.heading,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.lightText,
             ),
             const SizedBox(height: 10),
-            Text(
-              'Recommendations in the $title segment are high risk and meant '
+            context.reusableText(
+              text: 'Recommendations in the $title segment are high risk and meant '
                   'for experienced traders. Past performance does not guarantee '
                   'future results.',
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                height: 1.4,
-                color: AppColors.lightTextSoft,
-              ),
+              role: AppTextRole.body,
+              fontWeight: FontWeight.w400,
+              fontSize: 14,
+              height: 1.4,
+              color: AppColors.lightTextSoft,
             ),
           ],
         ),
@@ -144,13 +144,12 @@ class _ResearchBody extends ConsumerWidget {
         const SizedBox(height: 46),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20.5),
-          child: Text(
-            'Exited Calls',
-            style: GoogleFonts.sora(
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-              color: AppColors.lightText,
-            ),
+          child: context.reusableText(
+            text: 'Exited Calls',
+            role: AppTextRole.heading,
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+            color: AppColors.lightText,
           ),
         ),
         const SizedBox(height: 16),
@@ -268,13 +267,12 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                title,
-                style: GoogleFonts.sora(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.white,
-                ),
+              context.reusableText(
+                text: title,
+                role: AppTextRole.heading,
+                fontSize: 21,
+                fontWeight: FontWeight.w700,
+                color: AppColors.white,
               ),
               const SizedBox(width: 12),
               GestureDetector(
@@ -288,17 +286,7 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
                     color: AppColors.white,
                     shape: BoxShape.circle,
                   ),
-                  child: const Text(
-                    'i',
-                    style: TextStyle(
-                      fontFamily: 'serif',
-                      fontStyle: FontStyle.italic,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      height: 1.1,
-                      color: AppColors.gradientBase,
-                    ),
-                  ),
+                  child: Text('i', style: AppTypography.infoBadge),
                 ),
               ),
             ],
@@ -309,13 +297,13 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
         moving(
           top: 159,
           left: 20.5,
-          child: Text(
-            'For Brave Souls',
-            style: GoogleFonts.inter(
-              fontSize: 15,
-              letterSpacing: 0.4,
-              color: AppColors.white,
-            ),
+          child: context.reusableText(
+            text: 'For Brave Souls',
+            role: AppTextRole.body,
+            fontWeight: FontWeight.w400,
+            fontSize: 15,
+            letterSpacing: 0.4,
+            color: AppColors.white,
           ),
         ),
 
@@ -403,23 +391,22 @@ class _LockedRecommendationCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 9),
-            Text(
-              'Recommendations in $segment Segment',
-              style: GoogleFonts.sora(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                height: 1.2,
-                color: AppColors.white,
-              ),
+            context.reusableText(
+              text: 'Recommendations in $segment Segment',
+              role: AppTextRole.heading,
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              height: 1.2,
+              color: AppColors.white,
             ),
             const SizedBox(height: 10),
-            Text(
-              'High Risk, High Reward',
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                letterSpacing: 0.3,
-                color: AppColors.white,
-              ),
+            context.reusableText(
+              text: 'High Risk, High Reward',
+              role: AppTextRole.body,
+              fontWeight: FontWeight.w400,
+              fontSize: 12,
+              letterSpacing: 0.3,
+              color: AppColors.white,
             ),
           ],
         ),
@@ -448,13 +435,12 @@ class _SubscribeButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Center(
-            child: Text(
-              'Subscribe to unlock',
-              style: GoogleFonts.sora(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.white,
-              ),
+            child: context.reusableText(
+              text: 'Subscribe to unlock',
+              role: AppTextRole.heading,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.white,
             ),
           ),
         ),
@@ -524,7 +510,8 @@ class _OptionsFuturesTabs extends ConsumerWidget {
             const SizedBox(width: 10),
             Text(
               label,
-              style: GoogleFonts.sora(
+              style: appTs(
+                role: AppTextRole.heading,
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: color,

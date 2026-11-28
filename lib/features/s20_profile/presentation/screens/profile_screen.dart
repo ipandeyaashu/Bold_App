@@ -2,13 +2,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../helper/logger/app_logger.dart';
 import '../../../../model/user/user_profile.dart';
 import '../../providers/profile_provider.dart';
+import '../../../../core/theme/app_text.dart';
 
 /// S20 — "Your Profile"
 ///
@@ -376,13 +376,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
           ),
-          Text(
-            'Your Profile',
-            style: GoogleFonts.inter(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: AppColors.white,
-            ),
+          context.reusableText(
+            text: 'Your Profile',
+            role: AppTextRole.body,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: AppColors.white,
           ),
         ],
       ),
@@ -455,7 +454,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   /// "Delete Account  |  Log out"
   Widget _buildLinks() {
-    final style = GoogleFonts.inter(
+    final style = appTs(
+      role: AppTextRole.body,
       fontSize: 15,
       letterSpacing: 0.4,
       color: AppColors.lightText,
@@ -498,13 +498,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            message,
+          context.reusableText(
+            text: message,
+            role: AppTextRole.body,
+            fontWeight: FontWeight.w400,
+            fontSize: 15,
+            color: AppColors.lightTextSoft,
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-              fontSize: 15,
-              color: AppColors.lightTextSoft,
-            ),
           ),
           const SizedBox(height: 20),
           _PillButton(
@@ -520,14 +520,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             onTap: _logout,
             child: Padding(
               padding: const EdgeInsets.all(6),
-              child: Text(
-                'Log out',
-                style: GoogleFonts.inter(
-                  fontSize: 15,
-                  letterSpacing: 0.4,
-                  color: AppColors.lightText,
-                  decoration: TextDecoration.underline,
-                ),
+              child: context.reusableText(
+                text: 'Log out',
+                role: AppTextRole.body,
+                fontWeight: FontWeight.w400,
+                fontSize: 15,
+                letterSpacing: 0.4,
+                color: AppColors.lightText,
+                decoration: TextDecoration.underline,
               ),
             ),
           ),
@@ -546,7 +546,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     bool readOnly = false,
     bool last = false,
   }) {
-    final textStyle = GoogleFonts.inter(
+    final textStyle = appTs(
+      role: AppTextRole.body,
       fontSize: 15,
       letterSpacing: 0.4,
       color: AppColors.lightText,
@@ -622,13 +623,12 @@ class _Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final initialWidget = Center(
-      child: Text(
-        initial,
-        style: GoogleFonts.inter(
-          fontSize: 34,
-          fontWeight: FontWeight.w700,
-          color: AppColors.lightText,
-        ),
+      child: context.reusableText(
+        text: initial,
+        role: AppTextRole.body,
+        fontSize: 34,
+        fontWeight: FontWeight.w700,
+        color: AppColors.lightText,
       ),
     );
 
@@ -747,13 +747,12 @@ class _PillButton extends StatelessWidget {
                 color: AppColors.white,
               ),
             )
-                : Text(
-              text,
-              style: GoogleFonts.inter(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.white,
-              ),
+                : context.reusableText(
+              text: text,
+              role: AppTextRole.body,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.white,
             ),
           ),
         ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
 import 'gradient_card.dart';
+import '../theme/app_text.dart';
 
 enum CallSentiment { bullish, bearish }
 
@@ -139,7 +139,8 @@ class ExitedCallCard extends StatelessWidget {
                 c.strategy,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(
+                style: appTs(
+                  role: AppTextRole.body,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
                   letterSpacing: 0.2,
@@ -192,7 +193,8 @@ class ExitedCallCard extends StatelessWidget {
           children: [
             Text(
               c.symbol,
-              style: GoogleFonts.sora(
+              style: appTs(
+                role: AppTextRole.heading,
                 fontSize: 14.5,
                 fontWeight: FontWeight.w600,
                 color: AppColors.white,
@@ -209,7 +211,8 @@ class ExitedCallCard extends StatelessWidget {
                 const SizedBox(width: 3),
                 Text(
                   bullish ? 'BULLISH' : 'BEARISH',
-                  style: GoogleFonts.inter(
+                  style: appTs(
+                    role: AppTextRole.body,
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                     letterSpacing: 0.2,
@@ -227,7 +230,8 @@ class ExitedCallCard extends StatelessWidget {
   // ── Legs ──────────────────────────────────────────────────────────────────
 
   Widget _buildColumnLabels() {
-    final style = GoogleFonts.inter(
+    final style = appTs(
+      role: AppTextRole.body,
       fontSize: 14.5,
       letterSpacing: 0.3,
       color: AppColors.cardMuted,
@@ -252,7 +256,8 @@ class ExitedCallCard extends StatelessWidget {
   }
 
   Widget _buildLeg(CallLeg leg) {
-    final style = GoogleFonts.inter(
+    final style = appTs(
+      role: AppTextRole.body,
       fontSize: 14,
       fontWeight: FontWeight.w600,
       color: AppColors.white,
@@ -309,7 +314,8 @@ class ExitedCallCard extends StatelessWidget {
         children: [
           Text(
             label,
-            style: GoogleFonts.inter(
+            style: appTs(
+              role: AppTextRole.body,
               fontSize: 14.5,
               letterSpacing: 0.3,
               color: AppColors.cardMuted,
@@ -317,7 +323,8 @@ class ExitedCallCard extends StatelessWidget {
           ),
           Text(
             value,
-            style: GoogleFonts.inter(
+            style: appTs(
+              role: AppTextRole.body,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
               color: valueColor,
@@ -347,7 +354,8 @@ class ExitedCallCard extends StatelessWidget {
           children: [
             Text(
               label,
-              style: GoogleFonts.inter(
+              style: appTs(
+                role: AppTextRole.body,
                 fontSize: 14.5,
                 letterSpacing: 0.3,
                 color: AppColors.bandLabel,
@@ -355,7 +363,8 @@ class ExitedCallCard extends StatelessWidget {
             ),
             Text(
               value,
-              style: GoogleFonts.inter(
+              style: appTs(
+                role: AppTextRole.body,
                 fontSize: 14.5,
                 fontWeight: FontWeight.w500,
                 letterSpacing: 0.2,
