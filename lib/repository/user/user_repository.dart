@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/network/api_client.dart';
 import '../../helper/logger/app_logger.dart';
+import '../../model/user/delete_account_request.dart';
 import '../../model/user/update_profile_request.dart';
 import '../../model/user/user_profile.dart';
 import '../auth/auth_repository.dart';
@@ -64,12 +65,19 @@ class UserRepository {
     return fetchMe();
   }
 
-  /// DELETE /api/v1/users/me
-  Future<void> deleteMe() async {
-    await _guard(() => _client.deleteJson(
+  /// DELETE /api/v1/users/me with body {"current_password": "..."}.
+  ///
+  /// Not wrapped in [_guard] on purpose: a wrong password can come back as
+  /// 400 / 401 / 403 / 422, and the UI must show the server's own message
+  /// exactly as sent ([ApiClient] already extracts it from "detail" /
+  /// "message"). Throws [ApiException] on failure.
+  Future<void> deleteMe({required String currentPassword}) async {
+    final body = DeleteAccountRequest(currentPassword: currentPassword);
+    await _client.deleteJson(
       ApiEndpoints.userMe,
+      body: body.toJson(),
       headers: _headers,
-    ));
+    );
     AppLogger.success('Account deleted');
   }
 

@@ -56,8 +56,12 @@ class ProfileNotifier extends AsyncNotifier<UserProfile> {
   }
 
   /// Deletes the account on the server, then clears the local session.
-  Future<void> deleteAccount() async {
-    await ref.read(userRepositoryProvider).deleteMe();
+  /// Throws [ApiException] (with the server's message) if the password is
+  /// wrong or the request fails; the local session is kept in that case.
+  Future<void> deleteAccount({required String currentPassword}) async {
+    await ref
+        .read(userRepositoryProvider)
+        .deleteMe(currentPassword: currentPassword);
     await ref.read(authRepositoryProvider).logout();
   }
 

@@ -44,11 +44,14 @@ class ApiClient {
       }) =>
       _send('PATCH', url, body: body, headers: headers);
 
+  /// DELETE with an optional JSON body (e.g. DELETE /users/me needs the
+  /// current password).
   Future<Map<String, dynamic>> deleteJson(
       String url, {
+        Map<String, dynamic>? body,
         Map<String, String>? headers,
       }) =>
-      _send('DELETE', url, headers: headers);
+      _send('DELETE', url, body: body, headers: headers);
 
   Future<Map<String, dynamic>> _send(
       String method,

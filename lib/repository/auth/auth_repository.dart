@@ -63,24 +63,17 @@ class AuthRepository {
     return at == null || DateTime.now().millisecondsSinceEpoch >= at;
   }
 
-  /// POST /auth/logout with the access token (Authorization header), then
-  /// clears the local session. The local session is cleared even when the
-  /// server call fails, so the user is never stuck on a broken logout.
   Future<void> logoutFromServer() async {
-    final token = accessToken;
-    if (token != null && token.isNotEmpty) {
-      try {
-        await _client.postJson(
-          ApiEndpoints.logout,
-          const <String, dynamic>{},
-          headers: {'Authorization': 'Bearer $token'},
-        );
-        AppLogger.success('Logout: server session ended');
-      } on ApiException catch (e) {
-        AppLogger.w('Logout API failed: ${e.message}');
-      } catch (e, st) {
-        AppLogger.e('Logout: unexpected error', error: e, stackTrace: st);
-      }
+    final access = accessToken;
+    final refresh = refreshToken;
+    if (access != null && access.isNotEmpty &&
+        refresh != null && refresh.isNotEmpty) {
+      await _client.postJson(
+        ApiEndpoints.logout,
+        {'refresh_token': refresh},
+        headers: {'Authorization': 'Bearer $access'},
+      );
+      AppLogger.success('Logout: server session ended');
     }
     await logout();
   }
