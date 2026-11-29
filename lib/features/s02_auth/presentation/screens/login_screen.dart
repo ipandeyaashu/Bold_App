@@ -230,7 +230,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Widget _buildLoginStep(AuthState auth) {
     final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
-    final gap = keyboardOpen ? 18.0 : 40.0; // the link above takes ~24
+    final gap = keyboardOpen ? 16.0 : 40.0; // min space between link and button
 
     return Column(
       key: const ValueKey('login-step'),
@@ -246,22 +246,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         const SizedBox(height: 14),
         _inset(_buildPasswordField()),
         _buildForgotPasswordLink(),
-        SizedBox(
-          height: gap,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: auth.error == null
-                ? null
-                : Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: context.reusableText(
-                text: auth.error!,
-                role: AppTextRole.body,
-                fontWeight: FontWeight.w400,
-                fontSize: 12.5,
-                color: AppColors.lightError,
-                textAlign: TextAlign.center,
-              ),
+        // Error area: reserves at least [gap] but grows to fit the message,
+        // so the error never slides behind the Login button.
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: gap),
+          child: auth.error == null
+              ? null
+              : Padding(
+            padding: const EdgeInsets.fromLTRB(34, 8, 34, 14),
+            child: context.reusableText(
+              text: auth.error!,
+              role: AppTextRole.body,
+              fontWeight: FontWeight.w400,
+              fontSize: 12.5,
+              color: AppColors.lightError,
+              textAlign: TextAlign.center,
             ),
           ),
         ),
