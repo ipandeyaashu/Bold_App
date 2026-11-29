@@ -230,7 +230,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Widget _buildLoginStep(AuthState auth) {
     final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
-    final gap = keyboardOpen ? 18.0 : 64.0;
+    final gap = keyboardOpen ? 18.0 : 40.0; // the link above takes ~24
 
     return Column(
       key: const ValueKey('login-step'),
@@ -245,6 +245,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         // MOBILE LOGIN (commented): _inset(_buildPhoneField()),
         const SizedBox(height: 14),
         _inset(_buildPasswordField()),
+        _buildForgotPasswordLink(),
         SizedBox(
           height: gap,
           child: Align(
@@ -323,6 +324,41 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// "Forgot password?" — opens the 3-step reset flow, passing along the
+  /// email typed so far.
+  Widget _buildForgotPasswordLink() {
+    return Padding(
+      padding: const EdgeInsets.only(right: 34, top: 6),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            FocusScope.of(context).unfocus();
+            Navigator.pushNamed(
+              context,
+              '/forgot_password',
+              arguments: _emailController.text.trim(),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Text(
+              'Forgot password?',
+              style: appTs(
+                role: AppTextRole.body,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.2,
+                color: AppColors.lightText,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

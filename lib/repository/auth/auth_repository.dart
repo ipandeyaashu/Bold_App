@@ -6,6 +6,7 @@ import '../../core/providers/shared_prefs_provider.dart';
 import '../../helper/logger/app_logger.dart';
 import '../../model/auth/auth_response.dart';
 import '../../model/auth/login_request.dart';
+import '../../model/auth/password_reset.dart';
 import '../../model/auth/signup_request.dart';
 
 const _kAccessToken = 'auth_accessToken';
@@ -44,6 +45,56 @@ class AuthRepository {
     }
   }
 
+  // ── Forgot password ───────────────────────────────────────────────────────
+
+  /// POST /auth/forgot-password. The server generates an OTP (the mock server
+  /// returns it as `mock_otp`). Throws [ApiException] on failure.
+  Future<ForgotPasswordResponse> forgotPassword(String identifier) async {
+    AppLogger.i('Forgot password: requesting OTP');
+    final json = await _client.postJson(
+      ApiEndpoints.forgotPassword,
+      ForgotPasswordRequest(identifier: identifier).toJson(),
+    );
+    AppLogger.success('Forgot password: OTP generated');
+    return ForgotPasswordResponse.fromJson(json);
+  }
+
+  /// POST /auth/verify-otp → returns the short-lived reset token.
+  Future<VerifyOtpResponse> verifyForgotPasswordOtp({
+    required String identifier,
+    required String otp,
+  }) async {
+    AppLogger.i('Forgot password: verifying OTP');
+    final json = await _client.postJson(
+      ApiEndpoints.forgotPasswordVerifyOtp,
+      VerifyOtpRequest(identifier: identifier, otp: otp).toJson(),
+    );
+    try {
+      final res = VerifyOtpResponse.fromJson(json);
+      // The reset token is never logged.
+      AppLogger.success('Forgot password: OTP verified');
+      return res;
+    } on FormatException catch (e, st) {
+      AppLogger.e('Verify OTP: unexpected response shape',
+          error: e, stackTrace: st);
+      throw const ApiException('Unexpected response from the server.');
+    }
+  }
+
+  /// POST /auth/reset-password.
+  Future<void> resetPassword({
+    required String resetToken,
+    required String newPassword,
+  }) async {
+    AppLogger.i('Forgot password: resetting password');
+    await _client.postJson(
+      ApiEndpoints.resetPassword,
+      ResetPasswordRequest(resetToken: resetToken, newPassword: newPassword)
+          .toJson(),
+    );
+    AppLogger.success('Forgot password: password reset');
+  }
+
   Future<void> _saveTokens(AuthResponse a) async {
     await _prefs.setString(_kAccessToken, a.accessToken);
     await _prefs.setString(_kRefreshToken, a.refreshToken);
@@ -63,6 +114,12 @@ class AuthRepository {
     return at == null || DateTime.now().millisecondsSinceEpoch >= at;
   }
 
+  /// POST /auth/logout. Needs BOTH tokens: the access token in the
+  /// Authorization header and the refresh token in the body
+  /// ({"refresh_token": "..."}). The local session is cleared ONLY after the
+  /// server confirms. On failure an [ApiException] is thrown and the user
+  /// stays logged in (a 401 means the token is already dead – the caller
+  /// then clears the session with [logout]).
   Future<void> logoutFromServer() async {
     final access = accessToken;
     final refresh = refreshToken;

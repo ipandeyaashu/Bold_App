@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'main_scaffold.dart';
 import '../features/s01_onboarding/presentation/screens/splash_screen.dart';
 import '../features/s02_auth/presentation/screens/login_screen.dart';
+import '../features/s02_auth/presentation/screens/forgot_password_screen.dart';
 import '../features/s02_auth/presentation/screens/signup_screen.dart';
 import '../features/s03_personalization/presentation/screens/personalization_screen.dart';
 import '../features/s05_market_overview/presentation/screens/market_overview_screen.dart';
@@ -29,6 +30,10 @@ class AppRouter {
     '/': (context) => const SplashScreen(),
     '/login': (context) => const LoginScreen(),
     '/signup': (context) => const SignupScreen(),
+    '/forgot_password': (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      return ForgotPasswordScreen(initialEmail: args is String ? args : null);
+    },
     '/personalization': (context) => const PersonalizationScreen(),
     '/dashboard': (context) => const MainScaffold(),
     '/market_overview': (context) => const MarketOverviewScreen(),
