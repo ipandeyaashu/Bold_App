@@ -15,22 +15,10 @@ class UserRepository {
   final ApiClient _client;
   final AuthRepository _auth;
 
-  Map<String, String> get _headers {
-    final token = _auth.accessToken;
-    if (token == null || token.isEmpty) {
-      throw const ApiException(
-        'Session expired. Please log in again.',
-        statusCode: 401,
-      );
-    }
-    return {'Authorization': 'Bearer $token'};
-  }
-
   /// GET /api/v1/users/me
   Future<UserProfile> fetchMe() async {
-    final json = await _guard(() => _client.getJson(
-      ApiEndpoints.userMe,
-      headers: _headers,
+    final json = await _guard(() => _auth.authorized(
+          (headers) => _client.getJson(ApiEndpoints.userMe, headers: headers),
     ));
     return _parse(json);
   }
@@ -55,10 +43,12 @@ class UserRepository {
       profileImage: profileImageBase64,
       preferences: preferences,
     );
-    final json = await _guard(() => _client.patchJson(
-      ApiEndpoints.userProfile,
-      body.toJson(),
-      headers: _headers,
+    final json = await _guard(() => _auth.authorized(
+          (headers) => _client.patchJson(
+        ApiEndpoints.userProfile,
+        body.toJson(),
+        headers: headers,
+      ),
     ));
     // If the server answers with the user, use it; otherwise re-fetch.
     if (json['email'] is String) return _parse(json);
@@ -73,10 +63,14 @@ class UserRepository {
   /// "message"). Throws [ApiException] on failure.
   Future<void> deleteMe({required String currentPassword}) async {
     final body = DeleteAccountRequest(currentPassword: currentPassword);
-    await _client.deleteJson(
-      ApiEndpoints.userMe,
-      body: body.toJson(),
-      headers: _headers,
+    // No retry: here a 401 can simply mean "wrong password".
+    await _auth.authorized(
+          (headers) => _client.deleteJson(
+        ApiEndpoints.userMe,
+        body: body.toJson(),
+        headers: headers,
+      ),
+      retryOn401: false,
     );
     AppLogger.success('Account deleted');
   }

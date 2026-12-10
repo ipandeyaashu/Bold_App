@@ -5,7 +5,6 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/profile_image.dart';
-import '../../../../core/widgets/app_dialog.dart';
 import '../../../../helper/logger/app_logger.dart';
 import '../../../../model/user/user_profile.dart';
 import '../../providers/profile_provider.dart';
@@ -195,53 +194,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  Future<void> _logout() async {
-    final ok = await AppDialogs.confirm(
-      context,
-      title: 'Log out?',
-      message: 'You will need to log in again to continue.',
-      confirmText: 'Log out',
-      icon: Icons.logout_rounded,
-    );
-    if (!ok || !mounted) return;
-
-    setState(() => _saving = true); // blocks double taps while the API runs
-    try {
-      await ref.read(profileProvider.notifier).logout();
-      AppLogger.i('User logged out');
-      _goToLogin();
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      if (e.isUnauthorized) {
-        // Token already invalid → the session is over; just clear it here.
-        return _sessionExpired('Session ended. Please log in again.');
-      }
-      _snack(e.message); // stays logged in; the user can retry
-    } catch (e, st) {
-      AppLogger.e('Profile: logout failed', error: e, stackTrace: st);
-      if (mounted) _snack('Could not log out. Please try again.');
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  /// Password popup: it calls DELETE /users/me itself and shows the server's
-  /// message inline on failure, closing only once the account is deleted.
-  Future<void> _deleteAccount() async {
-    final deleted = await AppDialogs.confirmWithPassword(
-      context,
-      title: 'Delete account?',
-      message: 'This will permanently delete your account and data. '
-          'This cannot be undone. Enter your current password to confirm.',
-      confirmText: 'Delete',
-      onSubmit: (password) => ref
-          .read(profileProvider.notifier)
-          .deleteAccount(currentPassword: password),
-    );
-    if (!deleted || !mounted) return;
-    _goToLogin();
-  }
-
   Future<void> _sessionExpired(String message) async {
     await ref.read(profileProvider.notifier).clearSession();
     if (!mounted) return;
@@ -250,7 +202,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   void _goToLogin() {
-    if (!mounted) return;
+    // Not current → the app already opened the login screen.
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
   }
 
@@ -415,8 +368,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ],
                   last: true,
                 ),
-                const SizedBox(height: 24),
-                _buildLinks(),
                 const SizedBox(height: 16),
               ],
             ),
@@ -432,41 +383,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
         ),
         SizedBox(height: 40 + MediaQuery.of(context).padding.bottom),
-      ],
-    );
-  }
-
-  /// "Delete Account  |  Log out"
-  Widget _buildLinks() {
-    final style = appTs(
-      role: AppTextRole.body,
-      fontSize: 15,
-      letterSpacing: 0.4,
-      color: AppColors.lightText,
-      decoration: TextDecoration.underline,
-      decorationColor: AppColors.lightText,
-    );
-
-    Widget link(String text, VoidCallback onTap) => InkWell(
-      onTap: _saving ? null : onTap,
-      borderRadius: BorderRadius.circular(4),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-        child: Text(text, style: style),
-      ),
-    );
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        link('Delete Account', _deleteAccount),
-        Container(
-          width: 1,
-          height: 14,
-          margin: const EdgeInsets.symmetric(horizontal: 12),
-          color: AppColors.inputDivider,
-        ),
-        link('Log out', _logout),
       ],
     );
   }
@@ -498,22 +414,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             onTap: unauthorized
                 ? () => _sessionExpired(message)
                 : () => ref.invalidate(profileProvider),
-          ),
-          const SizedBox(height: 16),
-          InkWell(
-            onTap: _logout,
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: context.reusableText(
-                text: 'Log out',
-                role: AppTextRole.body,
-                fontWeight: FontWeight.w400,
-                fontSize: 15,
-                letterSpacing: 0.4,
-                color: AppColors.lightText,
-                decoration: TextDecoration.underline,
-              ),
-            ),
           ),
         ],
       ),

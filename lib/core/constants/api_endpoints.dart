@@ -10,6 +10,7 @@ class ApiEndpoints {
   static const String signup = '$authBaseUrl/api/v1/auth/signup';
   static const String login = '$authBaseUrl/api/v1/auth/login';
   static const String logout = '$authBaseUrl/api/v1/auth/logout';
+  static const String refresh = '$authBaseUrl/api/v1/auth/refresh';
 
   // Forgot password flow: forgot-password → verify-otp → reset-password
   static const String forgotPassword = '$authBaseUrl/api/v1/auth/forgot-password';

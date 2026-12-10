@@ -14,10 +14,23 @@ const _kRefreshToken = 'auth_refreshToken';
 const _kTokenType = 'auth_tokenType';
 const _kExpiresAt = 'auth_expiresAt'; // epoch millis
 
+const _defaultLifetime = 45 * 60; // seconds, if the server sends no expires_in
+const _sessionExpiredError = ApiException(
+  'Session expired. Please log in again.',
+  statusCode: 401,
+);
+
 class AuthRepository {
-  AuthRepository({required ApiClient client, required SharedPreferences prefs})
-      : _client = client,
-        _prefs = prefs;
+  AuthRepository({
+    required ApiClient client,
+    required SharedPreferences prefs,
+    void Function()? onSessionExpired,
+  })  : _client = client,
+        _prefs = prefs,
+        _onSessionExpired = onSessionExpired;
+
+  final void Function()? _onSessionExpired;
+  Future<String>? _refreshing;
 
   final ApiClient _client;
   final SharedPreferences _prefs;
@@ -101,7 +114,10 @@ class AuthRepository {
     await _prefs.setString(_kTokenType, a.tokenType);
     await _prefs.setInt(
       _kExpiresAt,
-      DateTime.now().add(Duration(seconds: a.expiresIn)).millisecondsSinceEpoch,
+      DateTime.now()
+          .add(Duration(
+          seconds: a.expiresIn > 0 ? a.expiresIn : _defaultLifetime))
+          .millisecondsSinceEpoch,
     );
   }
 
@@ -114,6 +130,95 @@ class AuthRepository {
     return at == null || DateTime.now().millisecondsSinceEpoch >= at;
   }
 
+  // ── Session ───────────────────────────────────────────────────────────────
+
+  /// True 30s early, so a token does not die while a request is in flight.
+  bool get _expiresSoon {
+    final at = _prefs.getInt(_kExpiresAt);
+    return at == null ||
+        DateTime.now().millisecondsSinceEpoch >= at - 30000;
+  }
+
+  /// Gets a new access token. Parallel callers share one request.
+  Future<String> refreshSession() =>
+      _refreshing ??= _refresh().whenComplete(() {
+        _refreshing = null;
+      });
+
+  Future<String> _refresh() async {
+    final used = refreshToken;
+    if (used == null || used.isEmpty) return _expire();
+
+    final AuthResponse auth;
+    try {
+      final json = await _client
+          .postJson(ApiEndpoints.refresh, {'refresh_token': used});
+      auth = AuthResponse.fromJson(json);
+    } on ApiException catch (e) {
+      // Only a rejected token ends the session. No internet, timeouts and
+      // server errors keep the user logged in.
+      final rejected = const [400, 401, 403].contains(e.statusCode);
+      if (rejected && refreshToken == used) return _expire();
+      rethrow;
+    } on FormatException catch (e, st) {
+      AppLogger.e('Refresh: unexpected response shape',
+          error: e, stackTrace: st);
+      throw const ApiException('Unexpected response from the server.');
+    }
+
+    // Logged out (or logged in again) while waiting: drop this result.
+    if (refreshToken != used) throw _sessionExpiredError;
+
+    await _saveTokens(AuthResponse(
+      accessToken: auth.accessToken,
+      // Keep the old refresh token if the server did not send a new one.
+      refreshToken: auth.refreshToken.isEmpty ? used : auth.refreshToken,
+      tokenType: auth.tokenType,
+      expiresIn: auth.expiresIn,
+    ));
+    AppLogger.success('Session refreshed');
+    return auth.accessToken;
+  }
+
+  Future<Never> _expire() async {
+    final wasLoggedIn = isLoggedIn;
+    await logout();
+    if (wasLoggedIn) _onSessionExpired?.call();
+    throw _sessionExpiredError;
+  }
+
+  /// Call on app start / resume.
+  Future<void> checkSession() async {
+    if (!isLoggedIn || !_expiresSoon) return;
+    try {
+      await refreshSession();
+    } on ApiException catch (e) {
+      AppLogger.w('Session check: ${e.message}');
+    }
+  }
+
+  /// Runs an authenticated request: refreshes an expired token first, and on
+  /// a 401 refreshes and retries once.
+  Future<T> authorized<T>(
+      Future<T> Function(Map<String, String> headers) call, {
+        bool retryOn401 = true,
+      }) async {
+    var token = accessToken;
+    if (token == null || token.isEmpty) throw _sessionExpiredError;
+    if (_expiresSoon) token = await refreshSession();
+
+    try {
+      return await call({'Authorization': 'Bearer $token'});
+    } on ApiException catch (e) {
+      if (!retryOn401 || !e.isUnauthorized) rethrow;
+      final latest = accessToken;
+      final fresh = latest != null && latest != token
+          ? latest
+          : await refreshSession();
+      return call({'Authorization': 'Bearer $fresh'});
+    }
+  }
+
   /// POST /auth/logout. Needs BOTH tokens: the access token in the
   /// Authorization header and the refresh token in the body
   /// ({"refresh_token": "..."}). The local session is cleared ONLY after the
@@ -121,15 +226,13 @@ class AuthRepository {
   /// stays logged in (a 401 means the token is already dead – the caller
   /// then clears the session with [logout]).
   Future<void> logoutFromServer() async {
-    final access = accessToken;
-    final refresh = refreshToken;
-    if (access != null && access.isNotEmpty &&
-        refresh != null && refresh.isNotEmpty) {
-      await _client.postJson(
+    if (isLoggedIn && (refreshToken ?? '').isNotEmpty) {
+      await authorized((headers) => _client.postJson(
         ApiEndpoints.logout,
-        {'refresh_token': refresh},
-        headers: {'Authorization': 'Bearer $access'},
-      );
+        // Read here: a refresh may have replaced the token.
+        {'refresh_token': refreshToken},
+        headers: headers,
+      ));
       AppLogger.success('Logout: server session ended');
     }
     await logout();
@@ -150,9 +253,22 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   return c;
 });
 
+/// Bumped when the refresh token is rejected; [BoldApp] opens the login screen.
+class SessionExpiredNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void notify() => state++;
+}
+
+final sessionExpiredProvider =
+NotifierProvider<SessionExpiredNotifier, int>(SessionExpiredNotifier.new);
+
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(
     client: ref.watch(apiClientProvider),
     prefs: ref.watch(sharedPreferencesProvider),
+    onSessionExpired: () =>
+        ref.read(sessionExpiredProvider.notifier).notify(),
   );
 });

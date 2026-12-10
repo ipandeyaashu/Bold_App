@@ -4,18 +4,57 @@ import 'core/theme/app_theme.dart';
 import 'navigation/app_router.dart';
 import 'repository/auth/auth_repository.dart';
 
-class BoldApp extends ConsumerWidget {
+class BoldApp extends ConsumerStatefulWidget {
   const BoldApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final loggedIn = ref.read(authRepositoryProvider).isLoggedIn;
+  ConsumerState<BoldApp> createState() => _BoldAppState();
+}
+
+class _BoldAppState extends ConsumerState<BoldApp> with WidgetsBindingObserver {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  late final String _initialRoute;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialRoute =
+    ref.read(authRepositoryProvider).isLoggedIn ? '/dashboard' : '/';
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkSession());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkSession();
+  }
+
+  void _checkSession() => ref.read(authRepositoryProvider).checkSession();
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(sessionExpiredProvider, (_, __) {
+      _navigatorKey.currentState
+          ?.pushNamedAndRemoveUntil('/login', (route) => false);
+      _messengerKey.currentState?.showSnackBar(
+        const SnackBar(content: Text('Session expired. Please log in again.')),
+      );
+    });
 
     return MaterialApp(
       title: 'BOLD Trading Platform',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
-      initialRoute: loggedIn ? '/dashboard' : '/',
+      navigatorKey: _navigatorKey,
+      scaffoldMessengerKey: _messengerKey,
+      initialRoute: _initialRoute,
       routes: AppRouter.routes,
     );
   }

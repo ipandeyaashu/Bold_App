@@ -1,3 +1,4 @@
+import '../../../../repository/auth/auth_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/api_client.dart';
@@ -186,8 +187,12 @@ class _PersonalizationScreenState
       Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
     } else {
       // Already logged in → also save the choices on the server profile.
+      final auth = ref.read(authRepositoryProvider);
+      final wasLoggedIn = auth.isLoggedIn;
       await _syncPreferencesToProfile();
       if (!mounted) return;
+      // Session expired during the sync → stay on the login screen.
+      if (wasLoggedIn && !auth.isLoggedIn) return;
       Navigator.pushReplacementNamed(context, '/dashboard');
     }
   }

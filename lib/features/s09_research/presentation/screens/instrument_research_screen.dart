@@ -2,26 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_drawer.dart';
 import '../../../../core/widgets/exited_call_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
 import '../../../../core/widgets/gradient_card.dart';
 import '../../providers/research_provider.dart';
+import '../widgets/research_category_list.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/app_text.dart';
 
-/// S09 — Research: recommendations (Options & Futures) and exited calls.
+/// S09 — Research: category cards first, then the selected category's calls.
 ///
 /// State (Riverpod, see providers/research_provider.dart):
-///  • selectedSegmentProvider – Options / Futures tab
-///  • exitedCallsProvider     – calls for the selected tab
-///  • expandedCallsProvider   – which exited-call cards are expanded
+///  • selectedCategoryProvider – null (cards) / Equity / F&O / Commodities
+///  • selectedSegmentProvider  – Options / Futures tab
+///  • exitedCallsProvider      – calls for the category + tab
+///  • expandedCallsProvider    – which exited-call cards are expanded
 class InstrumentResearchScreen extends ConsumerWidget {
   const InstrumentResearchScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final category = ref.watch(selectedCategoryProvider);
     final segment = ref.watch(selectedSegmentProvider);
     final topInset = MediaQuery.of(context).padding.top;
+    void close() => ref.read(selectedCategoryProvider.notifier).close();
+
+    // F&O is titled by its active tab ("Options" / "Futures").
+    final title = category == ResearchCategory.fno
+        ? segment.label
+        : category?.label ?? 'Research';
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
@@ -29,20 +39,43 @@ class InstrumentResearchScreen extends ConsumerWidget {
       ),
       child: Scaffold(
         backgroundColor: AppColors.white,
-        drawer: _buildDrawer(context),
-        body: CustomScrollView(
-          slivers: [
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _HeaderDelegate(
-                topInset: topInset,
-                title: segment.label,
-                onInfo: () => _showInfo(context, segment.label),
-                onBell: () => Navigator.pushNamed(context, '/alerts'),
-              ),
+        drawer: const AppDrawer(),
+        body: category == null
+            ? const ResearchCategoryList()
+            : Builder(
+          // Android back returns to the cards instead of leaving.
+          builder: (ctx) => PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (didPop) return;
+              final scaffold = Scaffold.of(ctx);
+              if (scaffold.isDrawerOpen) {
+                scaffold.closeDrawer();
+              } else {
+                close();
+              }
+            },
+            child: CustomScrollView(
+              key: ValueKey(category),
+              slivers: [
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _HeaderDelegate(
+                    topInset: topInset,
+                    title: title,
+                    tagline: category.tagline,
+                    onBack: close,
+                    onInfo: () => _showInfo(context, title),
+                    onBell: () =>
+                        Navigator.pushNamed(context, '/alerts'),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: _ResearchBody(title: title, category: category),
+                ),
+              ],
             ),
-            const SliverToBoxAdapter(child: _ResearchBody()),
-          ],
+          ),
         ),
       ),
     );
@@ -84,34 +117,6 @@ class InstrumentResearchScreen extends ConsumerWidget {
       ),
     );
   }
-
-  Widget _buildDrawer(BuildContext context) {
-    Widget item(IconData icon, String label, String route) {
-      return ListTile(
-        leading: Icon(icon),
-        title: Text(label),
-        onTap: () {
-          Navigator.pop(context);
-          Navigator.pushNamed(context, route);
-        },
-      );
-    }
-
-    return Drawer(
-      child: SafeArea(
-        child: ListView(
-          children: [
-            item(Icons.visibility_outlined, 'Watchlist', '/watchlist'),
-            item(Icons.pie_chart_outline, 'Portfolio', '/portfolio'),
-            item(Icons.notifications_none_rounded, 'Alerts', '/alerts'),
-            item(Icons.workspace_premium_outlined, 'Subscription',
-                '/subscription'),
-            item(Icons.person_outline, 'Profile', '/profile'),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // -----------------------------------------------------------------------------
@@ -119,11 +124,12 @@ class InstrumentResearchScreen extends ConsumerWidget {
 // -----------------------------------------------------------------------------
 
 class _ResearchBody extends ConsumerWidget {
-  const _ResearchBody();
+  final String title;
+  final ResearchCategory category;
+  const _ResearchBody({required this.title, required this.category});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final segment = ref.watch(selectedSegmentProvider);
     final calls = ref.watch(exitedCallsProvider);
     final expanded = ref.watch(expandedCallsProvider);
 
@@ -132,7 +138,7 @@ class _ResearchBody extends ConsumerWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: _LockedRecommendationCard(segment: segment.label),
+          child: _LockedRecommendationCard(segment: title),
         ),
         const SizedBox(height: 25),
         Padding(
@@ -152,11 +158,13 @@ class _ResearchBody extends ConsumerWidget {
             color: AppColors.lightText,
           ),
         ),
-        const SizedBox(height: 16),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 17),
-          child: _OptionsFuturesTabs(),
-        ),
+        if (category.segments.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 17),
+            child: _OptionsFuturesTabs(),
+          ),
+        ],
         const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 17),
@@ -192,10 +200,14 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
 
   final double topInset;
   final String title;
+  final String tagline;
+  final VoidCallback onBack;
   final VoidCallback onInfo;
   final VoidCallback onBell;
 
   _HeaderDelegate({
+    required this.tagline,
+    required this.onBack,
     required this.topInset,
     required this.title,
     required this.onInfo,
@@ -229,18 +241,16 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
       children: [
         const Positioned.fill(child: GradientHeaderBackground()),
 
-        // Menu (opens the drawer)
+        // Back to the category cards
         moving(
-          top: 52,
-          left: 12,
-          child: Builder(
-            builder: (ctx) => GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Scaffold.of(ctx).openDrawer(),
-              child: const Padding(
-                padding: EdgeInsets.all(10),
-                child: _MenuIcon(),
-              ),
+          top: 46,
+          left: 8,
+          child: IconButton(
+            onPressed: onBack,
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              size: 20,
+              color: AppColors.white,
             ),
           ),
         ),
@@ -298,7 +308,7 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
           top: 159,
           left: 20.5,
           child: context.reusableText(
-            text: 'For Brave Souls',
+            text: tagline,
             role: AppTextRole.body,
             fontWeight: FontWeight.w400,
             fontSize: 15,
@@ -328,35 +338,10 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(covariant _HeaderDelegate old) =>
       old.topInset != topInset ||
           old.title != title ||
+          old.tagline != tagline ||
+          old.onBack != onBack ||
           old.onInfo != onInfo ||
           old.onBell != onBell;
-}
-
-/// Three-line menu icon (two long lines, one short).
-class _MenuIcon extends StatelessWidget {
-  const _MenuIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget bar(double w) => Container(
-      width: w,
-      height: 2,
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(1),
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        bar(17),
-        const SizedBox(height: 6.5),
-        bar(17),
-        const SizedBox(height: 6.5),
-        bar(11),
-      ],
-    );
-  }
 }
 
 // -----------------------------------------------------------------------------

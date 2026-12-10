@@ -2,6 +2,43 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/exited_call_card.dart';
 
+/// The three cards shown first on the Research tab.
+enum ResearchCategory {
+  equity('Equity', 'Stock recommendations', 'For Smart Investors', []),
+  fno('F&O', 'Futures & Options', 'For Brave Souls',
+      [ResearchSegment.options, ResearchSegment.futures]),
+  commodities('Commodities', 'Gold, crude oil and more', 'For Market Movers',
+      [ResearchSegment.options, ResearchSegment.futures]);
+
+  final String label;
+  final String description;
+  final String tagline;
+
+  /// Inner tabs of the list screen. Empty means no tab bar.
+  final List<ResearchSegment> segments;
+  const ResearchCategory(
+      this.label, this.description, this.tagline, this.segments);
+}
+
+/// null → category cards, otherwise that category's list screen.
+class SelectedCategoryNotifier extends Notifier<ResearchCategory?> {
+  @override
+  ResearchCategory? build() => null;
+
+  void open(ResearchCategory category) {
+    // Every category starts on its first tab.
+    ref.read(selectedSegmentProvider.notifier).select(ResearchSegment.options);
+    state = category;
+  }
+
+  void close() => state = null;
+}
+
+final selectedCategoryProvider =
+NotifierProvider.autoDispose<SelectedCategoryNotifier, ResearchCategory?>(
+  SelectedCategoryNotifier.new,
+);
+
 /// Options / Futures tab on the research screen (S09).
 enum ResearchSegment {
   options('Options'),
@@ -23,11 +60,18 @@ NotifierProvider<SelectedSegmentNotifier, ResearchSegment>(
   SelectedSegmentNotifier.new,
 );
 
-/// Exited calls for the selected segment.
+/// Exited calls for the selected category and segment.
 /// TODO: replace the sample lists with an API / repository call.
 final exitedCallsProvider = Provider<List<ExitedCall>>((ref) {
   final segment = ref.watch(selectedSegmentProvider);
-  return segment == ResearchSegment.options ? _optionCalls : _futureCalls;
+  final isOptions = segment == ResearchSegment.options;
+  return switch (ref.watch(selectedCategoryProvider)) {
+    ResearchCategory.equity => _equityCalls,
+    ResearchCategory.fno => isOptions ? _optionCalls : _futureCalls,
+    ResearchCategory.commodities =>
+    isOptions ? _commodityOptionCalls : _commodityFutureCalls,
+    null => const [],
+  };
 });
 
 /// Ids of the exited-call cards that are currently expanded.
@@ -139,6 +183,63 @@ const List<ExitedCall> _futureCalls = [
     isProfit: false,
     resultValue: '-₹4125',
     returnPct: '-0.3%',
+    recommendedOn: '17 Nov 2026',
+    duration: '1',
+    exitedOn: '17 Nov 2026',
+  ),
+];
+
+const List<ExitedCall> _equityCalls = [
+  ExitedCall(
+    id: 'eq-1',
+    strategy: 'Equity delivery trade',
+    stripColor: AppColors.stripTeal,
+    symbol: 'RELIANCE',
+    sentiment: CallSentiment.bullish,
+    legs: [
+      CallLeg(label: 'BUY RELIANCE', isBuy: true, entry: '₹1400', exit: '₹1470'),
+    ],
+    isProfit: true,
+    resultValue: '₹700',
+    returnPct: '5.0%',
+    recommendedOn: '17 Nov 2026',
+    duration: '1',
+    exitedOn: '17 Nov 2026',
+  ),
+];
+
+const List<ExitedCall> _commodityOptionCalls = [
+  ExitedCall(
+    id: 'com-opt-1',
+    strategy: 'Commodity option trade',
+    stripColor: AppColors.stripTeal,
+    symbol: 'CRUDEOIL',
+    sentiment: CallSentiment.bullish,
+    legs: [
+      CallLeg(label: 'BUY NOV 5200 CE', isBuy: true, entry: '₹120', exit: '₹150'),
+    ],
+    isProfit: true,
+    resultValue: '₹3000',
+    returnPct: '25.0%',
+    recommendedOn: '17 Nov 2026',
+    duration: '1',
+    exitedOn: '17 Nov 2026',
+  ),
+];
+
+const List<ExitedCall> _commodityFutureCalls = [
+  ExitedCall(
+    id: 'com-fut-1',
+    strategy: 'Commodity futures trade',
+    stripColor: AppColors.stripTeal,
+    symbol: 'CRUDEOIL',
+    sentiment: CallSentiment.bullish,
+    legs: [
+      CallLeg(label: 'BUY NOV FUT', isBuy: true, entry: '₹5200', exit: '₹5250'),
+    ],
+    isProfit: true,
+    resultValue: '₹5000',
+    returnPct: '1.0%',
     recommendedOn: '17 Nov 2026',
     duration: '1',
     exitedOn: '17 Nov 2026',

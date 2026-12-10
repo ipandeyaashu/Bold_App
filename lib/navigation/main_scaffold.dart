@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../features/s09_research/providers/research_provider.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/coming_soon_screen.dart';
 import '../features/s04_dashboard/presentation/screens/home_dashboard_screen.dart';
@@ -12,14 +14,14 @@ import '../features/s09_research/presentation/screens/instrument_research_screen
 ///
 /// To toggle a tab between its real screen and the Coming Soon placeholder,
 /// flip its [isLive] flag inside [_screens] below — no other file needs changing.
-class MainScaffold extends StatefulWidget {
+class MainScaffold extends ConsumerStatefulWidget {
   const MainScaffold({super.key});
 
   @override
-  State<MainScaffold> createState() => _MainScaffoldState();
+  ConsumerState<MainScaffold> createState() => _MainScaffoldState();
 }
 
-class _MainScaffoldState extends State<MainScaffold> {
+class _MainScaffoldState extends ConsumerState<MainScaffold> {
   int _currentIndex = 0;
 
   // ── Tab visibility flags ──────────────────────────────────────────────────
@@ -42,7 +44,11 @@ class _MainScaffoldState extends State<MainScaffold> {
       ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
+        onTap: (index) {
+          // Research always starts on the category cards.
+          ref.read(selectedCategoryProvider.notifier).close();
+          setState(() => _currentIndex = index);
+        },
         selectedItemColor: AppColors.primaryBullish,
         unselectedItemColor: AppColors.secondaryText,
         backgroundColor: AppColors.surface,
