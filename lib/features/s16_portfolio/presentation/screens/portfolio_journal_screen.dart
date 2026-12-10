@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
 
@@ -10,10 +10,12 @@ class PortfolioJournalScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
+        foregroundColor: palette.onGradient,
         title: const Text('Paper Portfolio & Journal'),
       ),
       body: SingleChildScrollView(
@@ -28,7 +30,7 @@ class PortfolioJournalScreen extends StatelessWidget {
                 children: [
                   Text('SIMULATED TOTAL P&L', style: AppTypography.labelSmall),
                   const SizedBox(height: 8),
-                  Text('+₹24,850.00', style: AppTypography.displayLarge.copyWith(color: AppColors.primaryBullish)),
+                  Text('+₹24,850.00', style: AppTypography.displayLarge.copyWith(color: palette.bullishText)),
                   const SizedBox(height: 4),
                   Text('Overall Return: +2.48% on ₹10,00,000 Capital', style: AppTypography.bodySmall),
                 ],
@@ -37,19 +39,19 @@ class PortfolioJournalScreen extends StatelessWidget {
             const SizedBox(height: 20),
             Text('Open Simulated Positions (2)', style: AppTypography.titleMedium),
             const SizedBox(height: 12),
-            _buildPositionCard('RELIANCE', 'BUY · 50 Qty · Avg ₹2,950.00', '+₹1,525.00 (+1.03%)', true),
-            _buildPositionCard('NIFTY 24350 CE', 'BUY · 75 Qty · Avg ₹92.00', '+₹840.00 (+12.17%)', true),
+            _buildPositionCard(context, 'RELIANCE', 'BUY · 50 Qty · Avg ₹2,950.00', '+₹1,525.00 (+1.03%)', true),
+            _buildPositionCard(context, 'NIFTY 24350 CE', 'BUY · 75 Qty · Avg ₹92.00', '+₹840.00 (+12.17%)', true),
             const SizedBox(height: 20),
             Text('Trade Journal & Attribution', style: AppTypography.titleMedium),
             const SizedBox(height: 12),
             BoldCard(
               child: Column(
                 children: [
-                  _buildJournalRow('17 Nov 2026', 'TCS Intraday Scalp', '+₹3,200', true),
+                  _buildJournalRow(context, '17 Nov 2026', 'TCS Intraday Scalp', '+₹3,200', true),
                   const Divider(),
-                  _buildJournalRow('16 Nov 2026', 'BANKNIFTY 52000 PE', '-₹1,150', false),
+                  _buildJournalRow(context, '16 Nov 2026', 'BANKNIFTY 52000 PE', '-₹1,150', false),
                   const Divider(),
-                  _buildJournalRow('15 Nov 2026', 'INFY Momentum Breakout', '+₹4,800', true),
+                  _buildJournalRow(context, '15 Nov 2026', 'INFY Momentum Breakout', '+₹4,800', true),
                 ],
               ),
             ),
@@ -59,8 +61,9 @@ class PortfolioJournalScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPositionCard(String symbol, String sub, String pnl, bool isProfit) {
-    final color = isProfit ? AppColors.primaryBullish : AppColors.bearishLoss;
+  Widget _buildPositionCard(BuildContext context, String symbol, String sub, String pnl, bool isProfit) {
+    final palette = context.palette;
+    final color = isProfit ? palette.bullishText : palette.bearishText;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       child: BoldCard(
@@ -81,7 +84,8 @@ class PortfolioJournalScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildJournalRow(String date, String desc, String pnl, bool isProfit) {
+  Widget _buildJournalRow(BuildContext context, String date, String desc, String pnl, bool isProfit) {
+    final palette = context.palette;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -97,7 +101,7 @@ class PortfolioJournalScreen extends StatelessWidget {
           Text(
             pnl,
             style: TextStyle(
-              color: isProfit ? AppColors.primaryBullish : AppColors.bearishLoss,
+              color: isProfit ? palette.bullishText : palette.bearishText,
               fontWeight: FontWeight.w600,
             ),
           ),

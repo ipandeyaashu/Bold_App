@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../repository/auth/auth_repository.dart';
 import '../../repository/user/user_repository.dart';
 import '../network/api_client.dart';
-import '../theme/app_colors.dart';
+import '../theme/theme_palette.dart';
 import 'app_dialog.dart';
 import 'top_snackbar.dart';
 
@@ -105,7 +105,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                 ],
               ),
             ),
-            const Divider(color: AppColors.border),
+            Divider(color: context.palette.divider),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Column(
@@ -116,8 +116,8 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                     icon: const Icon(Icons.logout_rounded, size: 20),
                     label: Text(_loggingOut ? 'Logging out…' : 'Log out'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primaryText,
-                      side: const BorderSide(color: AppColors.secondaryText),
+                      foregroundColor: context.palette.textPrimary,
+                      side: BorderSide(color: context.palette.textSecondary),
                       minimumSize: const Size.fromHeight(46),
                       shape: const StadiumBorder(),
                     ),
@@ -128,7 +128,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                     icon: const Icon(Icons.delete_outline_rounded, size: 20),
                     label: const Text('Delete Account'),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.bearishLoss,
+                      foregroundColor: context.palette.bearishText,
                     ),
                   ),
                 ],

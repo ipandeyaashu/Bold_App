@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
 import '../../../../core/widgets/status_badge.dart';
@@ -15,6 +15,7 @@ class SignalsFeedScreen extends StatelessWidget {
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
+        foregroundColor: context.palette.onGradient,
         title: const Text('Live Signals Feed'),
       ),
       body: ListView(
@@ -65,6 +66,7 @@ class SignalsFeedScreen extends StatelessWidget {
     required String time,
     required bool isBull,
   }) {
+    final palette = context.palette;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       child: BoldCard(
@@ -84,8 +86,8 @@ class SignalsFeedScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _buildField('Entry', entry),
-                _buildField('Stop Loss', sl, color: AppColors.bearishLoss),
-                _buildField('Target', target, color: AppColors.primaryBullish),
+                _buildField('Stop Loss', sl, color: palette.bearishText),
+                _buildField('Target', target, color: palette.bullishText),
               ],
             ),
             const Divider(height: 20),
@@ -93,7 +95,7 @@ class SignalsFeedScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(time, style: AppTypography.labelSmall),
-                Text('Simulate Trade →', style: TextStyle(color: AppColors.primaryBullish, fontSize: 12, fontWeight: FontWeight.bold)),
+                Text('Simulate Trade →', style: TextStyle(color: palette.bullishText, fontSize: 12, fontWeight: FontWeight.bold)),
               ],
             ),
           ],

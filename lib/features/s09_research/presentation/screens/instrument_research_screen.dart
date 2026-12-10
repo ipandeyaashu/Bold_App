@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_system_ui.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/app_drawer.dart';
 import '../../../../core/widgets/exited_call_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
@@ -34,11 +36,9 @@ class InstrumentResearchScreen extends ConsumerWidget {
         : category?.label ?? 'Research';
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: Colors.transparent,
-      ),
+      value: AppSystemUi.styleFor(context),
       child: Scaffold(
-        backgroundColor: AppColors.white,
+        backgroundColor: context.palette.background,
         drawer: const AppDrawer(),
         body: category == null
             ? const ResearchCategoryList()
@@ -82,9 +82,10 @@ class InstrumentResearchScreen extends ConsumerWidget {
   }
 
   void _showInfo(BuildContext context, String title) {
+    final palette = context.palette;
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.white,
+      backgroundColor: palette.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -99,7 +100,7 @@ class InstrumentResearchScreen extends ConsumerWidget {
               role: AppTextRole.heading,
               fontSize: 20,
               fontWeight: FontWeight.w700,
-              color: AppColors.lightText,
+              color: palette.textPrimary,
             ),
             const SizedBox(height: 10),
             context.reusableText(
@@ -110,7 +111,7 @@ class InstrumentResearchScreen extends ConsumerWidget {
               fontWeight: FontWeight.w400,
               fontSize: 14,
               height: 1.4,
-              color: AppColors.lightTextSoft,
+              color: palette.textSecondary,
             ),
           ],
         ),
@@ -155,7 +156,7 @@ class _ResearchBody extends ConsumerWidget {
             role: AppTextRole.heading,
             fontSize: 19,
             fontWeight: FontWeight.w700,
-            color: AppColors.lightText,
+            color: context.palette.textPrimary,
           ),
         ),
         if (category.segments.isNotEmpty) ...[
@@ -317,16 +318,17 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
           ),
         ),
 
-        // Pinned white sheet
+        // Pinned surface sheet
         Positioned(
           left: 0,
           right: 0,
           bottom: -2, // overlaps the clipped edge so no gradient line shows
           height: _stripHeight + 2,
-          child: const DecoratedBox(
+          child: DecoratedBox(
             decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              color: context.palette.background,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(24)),
             ),
           ),
         ),

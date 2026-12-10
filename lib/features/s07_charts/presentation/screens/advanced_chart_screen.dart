@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_button.dart';
 import '../../../../core/widgets/gradient_background.dart';
 
@@ -10,15 +10,17 @@ class AdvancedChartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
-        title: const Column(
+        foregroundColor: palette.onGradient,
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('RELIANCE · NSE', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            Text('₹2,980.50 (+1.85%)', style: TextStyle(fontSize: 12, color: AppColors.primaryBullish)),
+            const Text('RELIANCE · NSE', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text('₹2,980.50 (+1.85%)', style: TextStyle(fontSize: 12, color: palette.onGradient.withValues(alpha: 0.9))),
           ],
         ),
         actions: [
@@ -30,7 +32,7 @@ class AdvancedChartScreen extends StatelessWidget {
           // Timeframe Bar
           Container(
             height: 40,
-            color: AppColors.surface,
+            color: palette.surface,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -41,13 +43,13 @@ class AdvancedChartScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     margin: const EdgeInsets.only(right: 8),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.elevatedSurface : Colors.transparent,
+                      color: isSelected ? palette.elevatedSurface : Colors.transparent,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       tf,
                       style: TextStyle(
-                        color: isSelected ? AppColors.primaryBullish : AppColors.secondaryText,
+                        color: isSelected ? palette.bullishText : palette.textSecondary,
                         fontWeight: FontWeight.w600,
                         fontSize: 12,
                       ),
@@ -60,12 +62,12 @@ class AdvancedChartScreen extends StatelessWidget {
           // Chart Canvas Simulation
           Expanded(
             child: Container(
-              color: AppColors.appBackground,
+              color: palette.background,
               child: Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.candlestick_chart, size: 80, color: AppColors.primaryBullish),
+                    Icon(Icons.candlestick_chart, size: 80, color: palette.bullishText),
                     const SizedBox(height: 12),
                     Text('OHLCV Interactive Candle Feed', style: AppTypography.titleMedium),
                     const SizedBox(height: 4),
@@ -78,7 +80,7 @@ class AdvancedChartScreen extends StatelessWidget {
           // Order Action Footer
           Container(
             padding: const EdgeInsets.all(16),
-            color: AppColors.surface,
+            color: palette.surface,
             child: Row(
               children: [
                 Expanded(

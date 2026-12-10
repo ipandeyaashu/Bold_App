@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/s09_research/providers/research_provider.dart';
-import '../core/theme/app_colors.dart';
+import '../core/theme/app_system_ui.dart';
+import '../core/theme/theme_palette.dart';
 import '../core/widgets/coming_soon_screen.dart';
 import '../features/s04_dashboard/presentation/screens/home_dashboard_screen.dart';
 import '../features/s08_scanner/presentation/screens/scanner_screen.dart';
@@ -28,7 +30,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
   // Set isLive: true  → shows the real screen.
   // Set isLive: false → shows ComingSoonScreen instead (original file untouched).
   static const List<Widget> _screens = [
-    TabGuard(label: 'Home',       isLive: false,  child: HomeDashboardScreen()),
+    TabGuard(label: 'Home',       isLive: false, child: HomeDashboardScreen()),
     TabGuard(label: 'Scanner',    isLive: false, child: ScannerScreen()),
     TabGuard(label: 'Trade Desk', isLive: false, child: OptionsDeskScreen()),
     TabGuard(label: 'Algo Lab',   isLive: false, child: StrategyBuilderScreen()),
@@ -37,22 +39,25 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) {
-          // Research always starts on the category cards.
-          ref.read(selectedCategoryProvider.notifier).close();
-          setState(() => _currentIndex = index);
-        },
-        selectedItemColor: AppColors.primaryBullish,
-        unselectedItemColor: AppColors.secondaryText,
-        backgroundColor: AppColors.surface,
-        type: BottomNavigationBarType.fixed,
+    final palette = context.palette;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppSystemUi.styleFor(context),
+      child: Scaffold(
+        body: IndexedStack(
+          index: _currentIndex,
+          children: _screens,
+        ),
+        bottomNavigationBar: BottomNavigationBar(
+          currentIndex: _currentIndex,
+          onTap: (index) {
+            // Research always starts on the category cards.
+            ref.read(selectedCategoryProvider.notifier).close();
+            setState(() => _currentIndex = index);
+          },
+          selectedItemColor: palette.bullishText,
+          unselectedItemColor: palette.textSecondary,
+          backgroundColor: palette.surface,
+          type: BottomNavigationBarType.fixed,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.dashboard_outlined),
@@ -80,6 +85,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
             label: 'Research',
           ),
         ],
+      ),
       ),
     );
   }

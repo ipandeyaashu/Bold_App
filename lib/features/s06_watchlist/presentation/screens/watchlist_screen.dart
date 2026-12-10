@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
 
@@ -18,10 +18,12 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
+        foregroundColor: palette.onGradient,
         title: const Text('Watchlists'),
         actions: [
           IconButton(icon: const Icon(Icons.search), onPressed: () {}),
@@ -44,16 +46,16 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
                   child: ChoiceChip(
                     label: Text(_watchlists[index]),
                     selected: isSelected,
-                    selectedColor: AppColors.primaryBullish.withValues(alpha:0.2),
-                    backgroundColor: AppColors.surface,
+                    selectedColor: palette.bullishText.withValues(alpha: 0.16),
+                    backgroundColor: palette.surface,
                     labelStyle: TextStyle(
-                      color: isSelected ? AppColors.primaryBullish : AppColors.secondaryText,
+                      color: isSelected ? palette.bullishText : palette.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                       side: BorderSide(
-                        color: isSelected ? AppColors.primaryBullish : AppColors.border,
+                        color: isSelected ? palette.bullishText : palette.border,
                       ),
                     ),
                     onSelected: (val) => setState(() => _selectedTab = index),
@@ -104,7 +106,7 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
                 Text(
                   change,
                   style: TextStyle(
-                    color: isBull ? AppColors.primaryBullish : AppColors.bearishLoss,
+                    color: isBull ? context.palette.bullishText : context.palette.bearishText,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),

@@ -103,4 +103,24 @@ class AppColors {
   // ── Light form fields (personalization chips / inputs) ────────────────────
   static const Color lightFieldFill = Color(0xFFF2F4F7);
   static const Color lightFieldBorder = Color(0xFFD0D7E2);
+
+  // ── Light Theme Semantic Palette Tokens ────────────────────────────────────
+  static const Color lightBackground = Color(0xFFF8FAFC);
+  static const Color lightSurface = white;               // Reuse Color(0xFFFFFFFF)
+  static const Color lightElevatedSurface = Color(0xFFF1F5F9);
+  static const Color lightBorder = Color(0xFFE2E8F0);
+  static const Color lightPrimaryText = Color(0xFF0F172A);
+  static const Color lightSecondaryText = Color(0xFF64748B);
+  static const Color lightDisabledText = Color(0xFF94A3B8);
+
+  // ── Financial Text Light Contrast Tokens ──────────────────────────────────
+  static const Color bullishTextLight = Color(0xFF0B7A50); // 5.37:1 on white
+  static const Color bearishTextLight = lightError;       // Reuse Color(0xFFD93025) (4.77:1 on white)
+  static const Color warningTextLight = Color(0xFFB45309); // 5.02:1 on white
+
+  // ── Utilities & Overlays ──────────────────────────────────────────────────
+  static const Color darkVeil = Color(0x4D000000);
+  static const Color shadow = Color(0x33000000);
+  static const Color onBullish = Color(0xFF000000); // Black text on bullish button
+  static const Color onBearish = white;              // White text on bearish button
 }

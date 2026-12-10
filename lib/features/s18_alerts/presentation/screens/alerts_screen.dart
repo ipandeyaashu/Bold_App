@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_system_ui.dart';
 import '../../../../core/theme/app_text.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/curved_header.dart';
 
 /// S18 — Alerts & Notifications
@@ -13,12 +15,11 @@ class AlertsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: Colors.transparent,
-      ),
+      value: AppSystemUi.styleFor(context),
       child: Scaffold(
-        backgroundColor: AppColors.white,
+        backgroundColor: palette.background,
         body: Column(
           children: [
             CurvedHeader(
@@ -35,10 +36,10 @@ class AlertsScreen extends StatelessWidget {
                   20,
                   24 + MediaQuery.of(context).padding.bottom,
                 ),
-                children: const [
+                children: [
                   _AlertCard(
                     icon: Icons.check_circle_outline,
-                    iconColor: AppColors.primaryBullish,
+                    iconColor: palette.bullishText,
                     title: 'Paper Order Executed',
                     desc:
                     'Bought 50 Qty of RELIANCE at ₹2,980.50 (Simulated Fill).',
@@ -46,12 +47,12 @@ class AlertsScreen extends StatelessWidget {
                   ),
                   _AlertCard(
                     icon: Icons.notifications_active_outlined,
-                    iconColor: AppColors.lightWarning,
+                    iconColor: palette.warningText,
                     title: 'VWAP Breakout Alert',
                     desc: 'TATAMOTORS crossed above 15m VWAP (₹970.00).',
                     time: '24m ago',
                   ),
-                  _AlertCard(
+                  const _AlertCard(
                     icon: Icons.shield_outlined,
                     iconColor: AppColors.accentBlue,
                     title: 'Risk Engine Checked',
@@ -86,13 +87,14 @@ class _AlertCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.lightFieldFill,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.lightFieldBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,7 +123,7 @@ class _AlertCard extends StatelessWidget {
                           role: AppTextRole.body,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.lightText,
+                          color: palette.textPrimary,
                         ),
                       ),
                     ),
@@ -131,7 +133,7 @@ class _AlertCard extends StatelessWidget {
                       style: appTs(
                         role: AppTextRole.body,
                         fontSize: 12,
-                        color: AppColors.lightHint,
+                        color: palette.textDisabled,
                       ),
                     ),
                   ],
@@ -143,7 +145,7 @@ class _AlertCard extends StatelessWidget {
                     role: AppTextRole.body,
                     fontSize: 13.5,
                     height: 1.4,
-                    color: AppColors.lightTextSoft,
+                    color: palette.textSecondary,
                   ),
                 ),
               ],

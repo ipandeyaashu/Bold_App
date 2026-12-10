@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_system_ui.dart';
+import '../../../../core/theme/theme_palette.dart';
+import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/utils/profile_image.dart';
 import '../../../../helper/logger/app_logger.dart';
 import '../../../../model/user/user_profile.dart';
@@ -134,10 +137,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   static const int _maxImageBytes = 5 * 1024 * 1024;
 
   void _showPhotoOptions() {
-    const labelStyle = TextStyle(color: AppColors.lightText, fontSize: 15);
+    final palette = context.palette;
+    final labelStyle = TextStyle(color: palette.textPrimary, fontSize: 15);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.white,
+      backgroundColor: palette.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -147,18 +151,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           children: [
             const SizedBox(height: 8),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined,
-                  color: AppColors.lightText),
-              title: const Text('Choose from gallery', style: labelStyle),
+              leading: Icon(Icons.photo_library_outlined,
+                  color: palette.textPrimary),
+              title: Text('Choose from gallery', style: labelStyle),
               onTap: () {
                 Navigator.pop(ctx);
                 _pickImage(ImageSource.gallery);
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined,
-                  color: AppColors.lightText),
-              title: const Text('Take a photo', style: labelStyle),
+              leading: Icon(Icons.photo_camera_outlined,
+                  color: palette.textPrimary),
+              title: Text('Take a photo', style: labelStyle),
               onTap: () {
                 Navigator.pop(ctx);
                 _pickImage(ImageSource.camera);
@@ -222,12 +226,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
+    final palette = context.palette;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: AppColors.cardDark,
-      ),
+      value: AppSystemUi.styleFor(context),
       child: Scaffold(
         backgroundColor: AppColors.cardDark,
         body: SafeArea(
@@ -238,14 +240,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Expanded(
                 child: Stack(
                   children: [
-                    // White sheet with rounded top corners.
+                    // Themed sheet with rounded top corners.
                     Positioned.fill(
                       top: _sheetTop,
                       child: Container(
-                        decoration: const BoxDecoration(
-                          color: AppColors.white,
+                        decoration: BoxDecoration(
+                          color: palette.background,
                           borderRadius:
-                          BorderRadius.vertical(top: Radius.circular(36)),
+                              const BorderRadius.vertical(top: Radius.circular(36)),
                         ),
                         child: Padding(
                           padding: EdgeInsets.only(
@@ -253,10 +255,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ),
                           child: profile.when(
                             data: _buildForm,
-                            loading: () => const Center(
+                            loading: () => Center(
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: AppColors.lightText,
+                                color: palette.textPrimary,
                               ),
                             ),
                             error: (e, _) => _buildError(e),
@@ -306,10 +308,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: IconButton(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               onPressed: () => Navigator.maybePop(context),
-              icon: const Icon(
+              icon: Icon(
                 Icons.arrow_back_ios_new_rounded,
                 size: 18,
-                color: AppColors.white,
+                color: context.palette.onGradient,
               ),
             ),
           ),
@@ -318,7 +320,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             role: AppTextRole.body,
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: AppColors.white,
+            color: context.palette.onGradient,
           ),
         ],
       ),
@@ -368,6 +370,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ],
                   last: true,
                 ),
+                const SizedBox(height: 24),
+                _buildThemeSelector(),
                 const SizedBox(height: 16),
               ],
             ),
@@ -387,6 +391,65 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
+  Widget _buildThemeSelector() {
+    final palette = context.palette;
+    final currentMode = ref.watch(themeModeProvider);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: palette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.palette_outlined, size: 18, color: palette.textPrimary),
+              const SizedBox(width: 8),
+              context.reusableText(
+                text: 'Appearance',
+                role: AppTextRole.body,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: palette.textPrimary,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  label: Text('Light'),
+                  icon: Icon(Icons.light_mode_outlined, size: 16),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  label: Text('Dark'),
+                  icon: Icon(Icons.dark_mode_outlined, size: 16),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  label: Text('System'),
+                  icon: Icon(Icons.settings_suggest_outlined, size: 16),
+                ),
+              ],
+              selected: {currentMode},
+              onSelectionChanged: (selected) {
+                ref.read(themeModeProvider.notifier).setThemeMode(selected.first);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildError(Object error) {
     final unauthorized = error is ApiException && error.isUnauthorized;
     final message = error is ApiException
@@ -403,7 +466,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             role: AppTextRole.body,
             fontWeight: FontWeight.w400,
             fontSize: 15,
-            color: AppColors.lightTextSoft,
+            color: context.palette.textSecondary,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 20),
@@ -430,11 +493,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     bool readOnly = false,
     bool last = false,
   }) {
+    final palette = context.palette;
     final textStyle = appTs(
       role: AppTextRole.body,
       fontSize: 15,
       letterSpacing: 0.4,
-      color: AppColors.lightText,
+      color: palette.textPrimary,
     );
 
     return Padding(
@@ -443,18 +507,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         height: 38,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
-          color: AppColors.white,
+          color: palette.surface,
           borderRadius: BorderRadius.circular(40),
-          border: Border.all(color: AppColors.lightTextSoft, width: 1.2),
+          border: Border.all(color: palette.border, width: 1.2),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 18, color: AppColors.lightText),
+            Icon(icon, size: 18, color: palette.textPrimary),
             Container(
               width: 1,
               height: 12,
               margin: const EdgeInsets.symmetric(horizontal: 9),
-              color: AppColors.inputDivider,
+              color: palette.divider,
             ),
             Expanded(
               child: TextField(
@@ -466,7 +530,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 textCapitalization: capitalization,
                 textAlignVertical: TextAlignVertical.center,
                 autocorrect: false,
-                cursorColor: AppColors.lightText,
+                cursorColor: palette.textPrimary,
                 inputFormatters: formatters,
                 style: textStyle,
                 decoration: const InputDecoration(
@@ -508,13 +572,14 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final initialWidget = Center(
       child: context.reusableText(
         text: initial,
         role: AppTextRole.body,
         fontSize: 34,
         fontWeight: FontWeight.w700,
-        color: AppColors.lightText,
+        color: palette.textPrimary,
       ),
     );
 
@@ -560,9 +625,9 @@ class _Avatar extends StatelessWidget {
               ),
             ),
             child: Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.white,
+                color: palette.surface,
               ),
               child: inner,
             ),
@@ -577,14 +642,14 @@ class _Avatar extends StatelessWidget {
               child: Container(
                 width: 20,
                 height: 20,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.lightText,
+                  color: palette.textPrimary,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.edit_outlined,
                   size: 11,
-                  color: AppColors.white,
+                  color: palette.surface,
                 ),
               ),
             ),
@@ -614,34 +679,34 @@ class _PillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final active = enabled || loading;
     return SizedBox(
       width: double.infinity,
       height: 46,
       child: Material(
-        color: enabled || loading
-            ? AppColors.buttonEnabled
-            : AppColors.buttonDisabled,
+        color: active ? palette.textPrimary : palette.elevatedSurface,
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: enabled && !loading ? onTap : null,
           child: Center(
             child: loading
-                ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.white,
-              ),
-            )
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: palette.surface,
+                    ),
+                  )
                 : context.reusableText(
-              text: text,
-              role: AppTextRole.body,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.white,
-            ),
+                    text: text,
+                    role: AppTextRole.body,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: active ? palette.surface : palette.textDisabled,
+                  ),
           ),
         ),
       ),

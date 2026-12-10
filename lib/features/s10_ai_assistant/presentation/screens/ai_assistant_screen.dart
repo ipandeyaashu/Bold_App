@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
 
@@ -10,10 +10,12 @@ class AiAssistantScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
+        foregroundColor: palette.onGradient,
         title: const Text('AI Market Assistant'),
       ),
       body: Column(
@@ -39,16 +41,18 @@ class AiAssistantScreen extends StatelessWidget {
           ),
           Container(
             padding: const EdgeInsets.all(12),
-            color: AppColors.surface,
+            color: palette.surface,
             child: Row(
               children: [
                 Expanded(
                   child: TextField(
                     decoration: InputDecoration(
                       hintText: 'Ask financial AI assistant...',
-                      hintStyle: AppTypography.bodySmall,
+                      hintStyle: AppTypography.bodySmall.copyWith(
+                        color: palette.textSecondary,
+                      ),
                       filled: true,
-                      fillColor: AppColors.elevatedSurface,
+                      fillColor: palette.elevatedSurface,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(20),
                         borderSide: BorderSide.none,
@@ -59,7 +63,7 @@ class AiAssistantScreen extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 IconButton(
-                  icon: const Icon(Icons.send, color: AppColors.primaryBullish),
+                  icon: Icon(Icons.send, color: palette.bullishText),
                   onPressed: () {},
                 ),
               ],

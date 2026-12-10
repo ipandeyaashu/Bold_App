@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_button.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
@@ -12,10 +12,12 @@ class SubscriptionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
+        foregroundColor: palette.onGradient,
         title: const Text('Subscriptions & Access'),
       ),
       body: SingleChildScrollView(
@@ -51,15 +53,15 @@ class SubscriptionScreen extends StatelessWidget {
             BoldCard(
               child: Column(
                 children: [
-                  _buildFeatureRow('₹10,00,000 Starting Virtual Capital', true),
+                  _buildFeatureRow(context, '₹10,00,000 Starting Virtual Capital', true),
                   const Divider(),
-                  _buildFeatureRow('NSE/BSE Cash & F&O Market Quotes', true),
+                  _buildFeatureRow(context, 'NSE/BSE Cash & F&O Market Quotes', true),
                   const Divider(),
-                  _buildFeatureRow('Algorithmic Rule Builder & Backtesting', true),
+                  _buildFeatureRow(context, 'Algorithmic Rule Builder & Backtesting', true),
                   const Divider(),
-                  _buildFeatureRow('Institutional Dark UI & Option Analytics', true),
+                  _buildFeatureRow(context, 'Institutional Dark UI & Option Analytics', true),
                   const Divider(),
-                  _buildFeatureRow('Zero Live Order Risk Policy', true),
+                  _buildFeatureRow(context, 'Zero Live Order Risk Policy', true),
                 ],
               ),
             ),
@@ -75,12 +77,12 @@ class SubscriptionScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildFeatureRow(String feature, bool included) {
+  Widget _buildFeatureRow(BuildContext context, String feature, bool included) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          const Icon(Icons.check_circle, color: AppColors.primaryBullish, size: 18),
+          Icon(Icons.check_circle, color: context.palette.bullishText, size: 18),
           const SizedBox(width: 10),
           Expanded(child: Text(feature, style: AppTypography.bodyMedium)),
         ],

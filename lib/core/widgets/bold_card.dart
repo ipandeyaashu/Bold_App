@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+import '../theme/theme_palette.dart';
 
 class BoldCard extends StatelessWidget {
   final Widget child;
@@ -17,12 +17,13 @@ class BoldCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final cardWidget = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: elevated ? AppColors.elevatedSurface : AppColors.surface,
+        color: elevated ? palette.elevatedSurface : palette.surface,
         borderRadius: BorderRadius.circular(12), // 12-16 dp card radius (Section 2 SOP)
-        border: Border.all(color: AppColors.border, width: 1),
+        border: Border.all(color: palette.border, width: 1),
       ),
       child: child,
     );

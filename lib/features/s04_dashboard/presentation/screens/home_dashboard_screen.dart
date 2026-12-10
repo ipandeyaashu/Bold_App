@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/gradient_background.dart';
 
 /// S04 — Home Dashboard (matches the Figma prototype)
@@ -80,10 +81,13 @@ class HomeDashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
+        foregroundColor: palette.onGradient,
+        iconTheme: IconThemeData(color: palette.onGradient),
         automaticallyImplyLeading: false,
         titleSpacing: 16,
         title: Row(
@@ -96,6 +100,7 @@ class HomeDashboardScreen extends StatelessWidget {
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 2,
+                color: palette.onGradient,
               ),
             ),
           ],
@@ -117,8 +122,8 @@ class HomeDashboardScreen extends StatelessWidget {
                 child: Container(
                   width: 8,
                   height: 8,
-                  decoration: const BoxDecoration(
-                    color: AppColors.bearishLoss,
+                  decoration: BoxDecoration(
+                    color: palette.bearish,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -131,9 +136,9 @@ class HomeDashboardScreen extends StatelessWidget {
             onPressed: () => Navigator.pushNamed(context, '/profile'),
           ),
         ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: AppColors.divider),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: palette.divider),
         ),
       ),
       body: SingleChildScrollView(
@@ -143,7 +148,7 @@ class HomeDashboardScreen extends StatelessWidget {
           children: [
             Text(_greeting,
                 style: AppTypography.bodyMedium
-                    .copyWith(color: AppColors.secondaryText)),
+                    .copyWith(color: palette.textSecondary)),
             const SizedBox(height: 4),
             Text(
               _marketOpen ? 'Markets are open' : 'Markets are closed',
@@ -151,7 +156,7 @@ class HomeDashboardScreen extends StatelessWidget {
                   .copyWith(fontSize: 26, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 16),
-            _buildDelayBanner(),
+            _buildDelayBanner(context),
             const SizedBox(height: 16),
             _buildIndices(context),
             const SizedBox(height: 24),
@@ -179,7 +184,7 @@ class HomeDashboardScreen extends StatelessWidget {
             const SizedBox(height: 24),
             _sectionTitle('Sector pulse'),
             const SizedBox(height: 12),
-            _buildSectors(),
+            _buildSectors(context),
             const SizedBox(height: 24),
             _sectionHeader(context, 'Latest signals', 'All signals', '/signals'),
             const SizedBox(height: 12),
@@ -202,23 +207,24 @@ class HomeDashboardScreen extends StatelessWidget {
 
   // ---------- Delay banner ----------
 
-  Widget _buildDelayBanner() {
+  Widget _buildDelayBanner(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
-        color: AppColors.warning.withValues(alpha:0.08),
+        color: palette.warningText.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.warning.withValues(alpha:0.35)),
+        border: Border.all(color: palette.warningText.withValues(alpha: 0.35)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.access_time, size: 18, color: AppColors.warning),
+          Icon(Icons.access_time, size: 18, color: palette.warningText),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               'Quotes are delayed by 15 min · Source: NSE/BSE indicative',
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.warning,
+                color: palette.warningText,
                 fontSize: 12,
               ),
             ),
@@ -231,6 +237,7 @@ class HomeDashboardScreen extends StatelessWidget {
   // ---------- Index cards ----------
 
   Widget _buildIndices(BuildContext context) {
+    final palette = context.palette;
     return SizedBox(
       height: 120,
       child: ListView.separated(
@@ -239,7 +246,7 @@ class HomeDashboardScreen extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (_, i) {
           final x = _indices[i];
-          final color = x.up ? AppColors.primaryBullish : AppColors.bearishLoss;
+          final color = x.up ? palette.bullishText : palette.bearishText;
           return SizedBox(
             width: 290,
             child: _Card(
@@ -264,7 +271,7 @@ class HomeDashboardScreen extends StatelessWidget {
                                 style: AppTypography.tabularFigures.copyWith(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.primaryText,
+                                  color: palette.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -291,6 +298,7 @@ class HomeDashboardScreen extends StatelessWidget {
 
   Widget _quickAction(
       BuildContext context, IconData icon, String label, String route) {
+    final palette = context.palette;
     return InkWell(
       onTap: () => Navigator.pushNamed(context, route),
       borderRadius: BorderRadius.circular(16),
@@ -302,11 +310,11 @@ class HomeDashboardScreen extends StatelessWidget {
               width: 62,
               height: 62,
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: palette.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: palette.border),
               ),
-              child: Icon(icon, color: AppColors.primaryBullish, size: 26),
+              child: Icon(icon, color: palette.bullishText, size: 26),
             ),
             const SizedBox(height: 8),
             Text(label,
@@ -321,6 +329,7 @@ class HomeDashboardScreen extends StatelessWidget {
   // ---------- Paper equity ----------
 
   Widget _buildPaperEquity(BuildContext context) {
+    final palette = context.palette;
     return _Card(
       onTap: () => Navigator.pushNamed(context, '/paper_terminal'),
       padding: const EdgeInsets.all(18),
@@ -336,20 +345,20 @@ class HomeDashboardScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryBullish.withValues(alpha:0.12),
+                  color: palette.bullishText.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   'SIMULATION',
                   style: AppTypography.labelSmall.copyWith(
-                    color: AppColors.primaryBullish,
+                    color: palette.bullishText,
                     fontWeight: FontWeight.w700,
                     fontSize: 10,
                   ),
                 ),
               ),
               const Spacer(),
-              const Icon(Icons.chevron_right, color: AppColors.secondaryText),
+              Icon(Icons.chevron_right, color: palette.textSecondary),
             ],
           ),
           const SizedBox(height: 14),
@@ -377,10 +386,10 @@ class HomeDashboardScreen extends StatelessWidget {
                   Text('Today',
                       style: AppTypography.bodySmall.copyWith(fontSize: 12)),
                   const SizedBox(height: 6),
-                  const _Change(
+                  _Change(
                     text: '+₹1,240',
                     up: true,
-                    color: AppColors.primaryBullish,
+                    color: palette.bullishText,
                     size: 14,
                   ),
                 ],
@@ -390,11 +399,11 @@ class HomeDashboardScreen extends StatelessWidget {
           const SizedBox(height: 14),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
-            child: const LinearProgressIndicator(
+            child: LinearProgressIndicator(
               value: 0.6,
               minHeight: 6,
-              backgroundColor: AppColors.elevatedSurface,
-              valueColor: AlwaysStoppedAnimation(AppColors.primaryBullish),
+              backgroundColor: palette.elevatedSurface,
+              valueColor: AlwaysStoppedAnimation(palette.bullish),
             ),
           ),
           const SizedBox(height: 12),
@@ -403,8 +412,8 @@ class HomeDashboardScreen extends StatelessWidget {
               Container(
                 width: 6,
                 height: 6,
-                decoration: const BoxDecoration(
-                    color: AppColors.warning, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                    color: palette.warningText, shape: BoxShape.circle),
               ),
               const SizedBox(width: 8),
               Text('Paper ledger • Updated 10:42 IST',
@@ -419,18 +428,19 @@ class HomeDashboardScreen extends StatelessWidget {
   // ---------- Watchlist movers ----------
 
   Widget _buildMovers(BuildContext context) {
+    final palette = context.palette;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: Column(
           children: [
             for (var i = 0; i < _movers.length; i++) ...[
-              if (i > 0) const Divider(height: 1, color: AppColors.divider),
+              if (i > 0) Divider(height: 1, color: palette.divider),
               _moverRow(context, _movers[i]),
             ],
           ],
@@ -440,7 +450,8 @@ class HomeDashboardScreen extends StatelessWidget {
   }
 
   Widget _moverRow(BuildContext context, _Mover m) {
-    final color = m.up ? AppColors.primaryBullish : AppColors.bearishLoss;
+    final palette = context.palette;
+    final color = m.up ? palette.bullishText : palette.bearishText;
     return InkWell(
       onTap: () => Navigator.pushNamed(context, '/research'), // instrument details
       child: Padding(
@@ -470,7 +481,7 @@ class HomeDashboardScreen extends StatelessWidget {
                 children: [
                   Text(m.price,
                       style: AppTypography.tabularFigures.copyWith(
-                          fontSize: 15, color: AppColors.primaryText)),
+                          fontSize: 15, color: palette.textPrimary)),
                   const SizedBox(height: 4),
                   _Change(text: m.pct, up: m.up, color: color, size: 12),
                 ],
@@ -484,26 +495,27 @@ class HomeDashboardScreen extends StatelessWidget {
 
   // ---------- Sector pulse ----------
 
-  Widget _buildSectors() {
+  Widget _buildSectors(BuildContext context) {
     return Row(
       children: [
         for (var i = 0; i < _sectors.length; i++) ...[
           if (i > 0) const SizedBox(width: 8),
-          Expanded(child: _sectorTile(_sectors[i])),
+          Expanded(child: _sectorTile(context, _sectors[i])),
         ],
       ],
     );
   }
 
-  Widget _sectorTile(List<String> s) {
+  Widget _sectorTile(BuildContext context, List<String> s) {
+    final palette = context.palette;
     final up = s[2] == 'up';
-    final color = up ? AppColors.primaryBullish : AppColors.bearishLoss;
+    final color = up ? palette.bullishText : palette.bearishText;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha:0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha:0.25)),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Column(
         children: [
@@ -523,6 +535,7 @@ class HomeDashboardScreen extends StatelessWidget {
   // ---------- Signals ----------
 
   Widget _buildSignal(BuildContext context, _Signal s) {
+    final palette = context.palette;
     return _Card(
       onTap: () => _showSignalSheet(context, s),
       padding: const EdgeInsets.all(18),
@@ -538,13 +551,13 @@ class HomeDashboardScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryBullish.withValues(alpha:0.12),
+                  color: palette.bullishText.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   s.side,
                   style: AppTypography.labelSmall.copyWith(
-                    color: AppColors.primaryBullish,
+                    color: palette.bullishText,
                     fontWeight: FontWeight.w700,
                     fontSize: 10,
                   ),
@@ -566,7 +579,7 @@ class HomeDashboardScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(
                   horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: AppColors.elevatedSurface,
+                color: palette.elevatedSurface,
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(t,
@@ -582,9 +595,10 @@ class HomeDashboardScreen extends StatelessWidget {
 
   /// Signal tap → rationale + risk parameters
   void _showSignalSheet(BuildContext context, _Signal s) {
+    final palette = context.palette;
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: palette.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
@@ -606,10 +620,10 @@ class HomeDashboardScreen extends StatelessWidget {
               const SizedBox(height: 16),
               Text('RISK PARAMETERS', style: AppTypography.labelSmall),
               const SizedBox(height: 8),
-              _riskRow('Entry', s.entry),
-              _riskRow('Stop loss', s.stop),
-              _riskRow('Target', s.target),
-              _riskRow('Risk per trade', s.riskPct),
+              _riskRow(context, 'Entry', s.entry),
+              _riskRow(context, 'Stop loss', s.stop),
+              _riskRow(context, 'Target', s.target),
+              _riskRow(context, 'Risk per trade', s.riskPct),
               const SizedBox(height: 12),
               Text(
                 'Educational signal for paper trading. Not investment advice; '
@@ -633,7 +647,7 @@ class HomeDashboardScreen extends StatelessWidget {
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryBullish,
-                        foregroundColor: Colors.black,
+                        foregroundColor: AppColors.onBullish,
                       ),
                       onPressed: () {
                         Navigator.pop(ctx);
@@ -651,7 +665,7 @@ class HomeDashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _riskRow(String label, String value) => Padding(
+  Widget _riskRow(BuildContext context, String label, String value) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -659,7 +673,7 @@ class HomeDashboardScreen extends StatelessWidget {
         Text(label, style: AppTypography.bodySmall),
         Text(value,
             style: AppTypography.tabularFigures
-                .copyWith(color: AppColors.primaryText)),
+                .copyWith(color: context.palette.textPrimary)),
       ],
     ),
   );
@@ -678,7 +692,7 @@ class HomeDashboardScreen extends StatelessWidget {
             Text(
               '${h[0]} • ${h[1]}',
               style: AppTypography.labelSmall.copyWith(
-                color: AppColors.primaryBullish,
+                color: context.palette.bullishText,
                 letterSpacing: 1,
                 fontSize: 11,
               ),
@@ -716,7 +730,7 @@ class HomeDashboardScreen extends StatelessWidget {
             child: Text(
               action,
               style: AppTypography.bodyMedium.copyWith(
-                color: AppColors.primaryBullish,
+                color: context.palette.bullishText,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -800,11 +814,12 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Material(
-      color: AppColors.surface,
+      color: palette.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: palette.border),
       ),
       child: InkWell(
         onTap: onTap,

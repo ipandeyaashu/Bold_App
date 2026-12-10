@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../helper/logger/app_logger.dart';
 import '../network/api_client.dart';
-import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import '../theme/theme_palette.dart';
 import 'app_dialog.dart';
 
 /// Dialog that asks for the current password and runs [onSubmit].
@@ -121,7 +121,7 @@ class _PasswordConfirmDialogState extends State<PasswordConfirmDialog> {
                   style: appTs(
                     role: AppTextRole.body,
                     fontSize: 13,
-                    color: AppColors.lightError,
+                    color: context.palette.bearishText,
                   ),
                 ),
               ),
@@ -133,14 +133,15 @@ class _PasswordConfirmDialogState extends State<PasswordConfirmDialog> {
   }
 
   Widget _buildPasswordField(bool hasError) {
+    final palette = context.palette;
     return Container(
       height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: palette.elevatedSurface,
         borderRadius: BorderRadius.circular(40),
         border: Border.all(
-          color: hasError ? AppColors.lightError : AppColors.lightTextSoft,
+          color: hasError ? palette.bearishText : palette.border,
           width: 1.2,
         ),
       ),
@@ -149,13 +150,13 @@ class _PasswordConfirmDialogState extends State<PasswordConfirmDialog> {
           Icon(
             Icons.lock_outline,
             size: 18,
-            color: hasError ? AppColors.lightError : AppColors.lightText,
+            color: hasError ? palette.bearishText : palette.textPrimary,
           ),
           Container(
             width: 1,
             height: 12,
             margin: const EdgeInsets.symmetric(horizontal: 9),
-            color: AppColors.inputDivider,
+            color: palette.divider,
           ),
           Expanded(
             child: TextField(
@@ -168,13 +169,13 @@ class _PasswordConfirmDialogState extends State<PasswordConfirmDialog> {
               keyboardType: TextInputType.visiblePassword,
               textInputAction: TextInputAction.done,
               textAlignVertical: TextAlignVertical.center,
-              cursorColor: AppColors.lightText,
+              cursorColor: palette.textPrimary,
               onSubmitted: (_) => _submit(),
               style: appTs(
                 role: AppTextRole.body,
                 fontSize: 15,
                 letterSpacing: 0.4,
-                color: AppColors.lightText,
+                color: palette.textPrimary,
               ),
               decoration: InputDecoration(
                 isCollapsed: true,
@@ -188,7 +189,7 @@ class _PasswordConfirmDialogState extends State<PasswordConfirmDialog> {
                   role: AppTextRole.body,
                   fontSize: 15,
                   letterSpacing: 0.4,
-                  color: AppColors.lightHint,
+                  color: palette.textDisabled,
                 ),
               ),
             ),
@@ -203,7 +204,7 @@ class _PasswordConfirmDialogState extends State<PasswordConfirmDialog> {
                     ? Icons.visibility_off_outlined
                     : Icons.visibility_outlined,
                 size: 18,
-                color: AppColors.lightHint,
+                color: palette.textDisabled,
               ),
             ),
           ),

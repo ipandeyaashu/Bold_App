@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
 import '../../../../core/widgets/status_badge.dart';
@@ -11,10 +11,12 @@ class BacktestResultsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
+        foregroundColor: palette.onGradient,
         title: const Text('Backtest Results'),
       ),
       body: SingleChildScrollView(
@@ -38,9 +40,9 @@ class BacktestResultsScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _buildMetric('Net P&L', '+₹1,84,500', AppColors.primaryBullish),
-                      _buildMetric('Profit Factor', '2.14', AppColors.primaryText),
-                      _buildMetric('Max Drawdown', '-4.2%', AppColors.bearishLoss),
+                      _buildMetric('Net P&L', '+₹1,84,500', palette.bullishText),
+                      _buildMetric('Profit Factor', '2.14', palette.textPrimary),
+                      _buildMetric('Max Drawdown', '-4.2%', palette.bearishText),
                     ],
                   ),
                 ],

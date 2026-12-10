@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../theme/theme_palette.dart';
 
 enum BoldButtonVariant { primary, secondary, danger, outlined }
 
@@ -28,21 +29,21 @@ class BoldButton extends StatelessWidget {
 
     switch (variant) {
       case BoldButtonVariant.primary:
-        bg = AppColors.primaryBullish;
-        fg = Colors.black;
+        bg = context.palette.bullish;
+        fg = AppColors.onBullish;
         break;
       case BoldButtonVariant.secondary:
-        bg = AppColors.elevatedSurface;
-        fg = AppColors.primaryText;
+        bg = context.palette.elevatedSurface;
+        fg = context.palette.textPrimary;
         break;
       case BoldButtonVariant.danger:
-        bg = AppColors.bearishLoss;
-        fg = Colors.white;
+        bg = context.palette.bearish;
+        fg = AppColors.onBearish;
         break;
       case BoldButtonVariant.outlined:
         bg = Colors.transparent;
-        fg = AppColors.primaryBullish;
-        border = const BorderSide(color: AppColors.primaryBullish, width: 1);
+        fg = context.palette.bullishText;
+        border = BorderSide(color: context.palette.bullishText, width: 1);
         break;
     }
 

@@ -1,9 +1,13 @@
 import '../../../../repository/auth/auth_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_system_ui.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
+import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/widgets/gradient_background.dart';
 import '../../../../helper/logger/app_logger.dart';
 import '../../../../model/auth/signup_request.dart';
@@ -232,35 +236,63 @@ class _PersonalizationScreenState
   Widget build(BuildContext context) {
     final signupState = ref.watch(signupProvider);
     final errorText = _error ?? signupState.error;
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      appBar: AppBar(
-        flexibleSpace: const GradientHeaderBackground(),
-        backgroundColor: Colors.transparent,
-        title: const Text('Workspace Setup'),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Configure Your Workspace',
-                        style: AppTypography.titleLarge.copyWith(
-                          color: AppColors.lightText,
-                        )),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Choose your markets, defaults and paper capital. '
-                          'You can change these later in Profile.',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.lightTextSoft,
+    final palette = context.palette;
+    final currentThemeMode = ref.watch(themeModeProvider);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppSystemUi.styleFor(context),
+      child: Scaffold(
+        backgroundColor: palette.background,
+        appBar: AppBar(
+          flexibleSpace: const GradientHeaderBackground(),
+          backgroundColor: Colors.transparent,
+          foregroundColor: palette.onGradient,
+          iconTheme: IconThemeData(color: palette.onGradient),
+          title: Text(
+            'Workspace Setup',
+            style: AppTypography.titleLarge.copyWith(color: palette.onGradient),
+          ),
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Configure Your Workspace',
+                          style: AppTypography.titleLarge.copyWith(
+                            color: palette.textPrimary,
+                          )),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Choose your markets, defaults and paper capital. '
+                            'You can change these later in Profile.',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: palette.textSecondary,
+                        ),
                       ),
-                    ),
-                    _section('Exchanges'),
+                      _section('Theme'),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final mode in ThemeMode.values)
+                            _chip(
+                              switch (mode) {
+                                ThemeMode.light => 'Light',
+                                ThemeMode.dark => 'Dark',
+                                ThemeMode.system => 'System',
+                              },
+                              currentThemeMode == mode,
+                              () => ref
+                                  .read(themeModeProvider.notifier)
+                                  .setThemeMode(mode),
+                            ),
+                        ],
+                      ),
+                      _section('Exchanges'),
                     _multiChips(['NSE', 'BSE'], _exchanges),
                     _section('Segments'),
                     _multiChips(['Cash', 'Futures', 'Options'], _segments),
@@ -306,7 +338,7 @@ class _PersonalizationScreenState
                       Text(
                         errorText,
                         style: AppTypography.bodySmall
-                            .copyWith(color: AppColors.bearishLoss),
+                            .copyWith(color: palette.bearishText),
                       ),
                     ],
                   ],
@@ -330,20 +362,22 @@ class _PersonalizationScreenState
                     onTap: signupState.isLoading ? null : _launch,
                     child: Center(
                       child: signupState.isLoading
-                          ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: AppColors.white),
-                      )
+                          ? SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: palette.onGradient,
+                              ),
+                            )
                           : context.reusableText(
-                        text: 'Launch Workspace',
-                        role: AppTextRole.heading,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.white,
-                        letterSpacing: 0.3,
-                      ),
+                              text: 'Launch Workspace',
+                              role: AppTextRole.heading,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: palette.onGradient,
+                              letterSpacing: 0.3,
+                            ),
                     ),
                   ),
                 ),
@@ -352,17 +386,19 @@ class _PersonalizationScreenState
           ],
         ),
       ),
+      ),
     );
   }
 
   Widget _section(String title) => Padding(
     padding: const EdgeInsets.only(top: 24, bottom: 12),
     child: Text(title, style: AppTypography.titleMedium.copyWith(
-      color: AppColors.lightText,
+      color: context.palette.textPrimary,
     )),
   );
 
   Widget _chip(String label, bool selected, VoidCallback onTap) {
+    final palette = context.palette;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -372,10 +408,10 @@ class _PersonalizationScreenState
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? AppColors.cardDark : AppColors.lightFieldFill,
+            color: selected ? AppColors.cardDark : palette.elevatedSurface,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: selected ? AppColors.subscribeRing : AppColors.lightFieldBorder,
+              color: selected ? AppColors.subscribeRing : palette.border,
               width: selected ? 1.5 : 1.0,
             ),
           ),
@@ -384,7 +420,7 @@ class _PersonalizationScreenState
             role: AppTextRole.heading,
             fontSize: 13.5,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? AppColors.white : AppColors.lightTextSoft,
+            color: selected ? palette.onGradient : palette.textSecondary,
           ),
         ),
       ),
@@ -419,7 +455,7 @@ class _PersonalizationScreenState
       contentPadding: EdgeInsets.zero,
       dense: true,
       title: Text(label, style: AppTypography.bodyMedium.copyWith(
-        color: AppColors.lightText,
+        color: context.palette.textPrimary,
       )),
       value: value,
       activeThumbColor: AppColors.subscribeRing,
@@ -493,17 +529,18 @@ class _PersonalizationScreenState
 
   /// Risk questionnaire disclaimer
   Widget _buildRiskNote() {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.lightFieldFill,
+        color: palette.elevatedSurface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.lightFieldBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.shield_outlined, size: 20, color: AppColors.warning),
+          Icon(Icons.shield_outlined, size: 20, color: palette.warningText),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -511,7 +548,7 @@ class _PersonalizationScreenState
                   'guarantee suitability. Paper trading carries no real money; '
                   'live markets involve risk.',
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.lightTextSoft,
+                color: palette.textSecondary,
               ),
             ),
           ),

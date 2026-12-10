@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_button.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
@@ -11,10 +11,12 @@ class StrategyBuilderScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
+        foregroundColor: palette.onGradient,
         title: const Text('Strategy Builder'),
       ),
       body: SingleChildScrollView(
@@ -33,7 +35,7 @@ class StrategyBuilderScreen extends StatelessWidget {
                       labelText: 'Strategy Name',
                       hintText: 'e.g., NIFTY 15m VWAP Pullback',
                       filled: true,
-                      fillColor: AppColors.elevatedSurface,
+                      fillColor: palette.elevatedSurface,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                   ),

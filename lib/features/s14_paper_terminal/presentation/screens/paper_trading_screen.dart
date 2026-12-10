@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_button.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
@@ -20,10 +20,12 @@ class _PaperTradingScreenState extends State<PaperTradingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
+        foregroundColor: palette.onGradient,
         title: const Text('Simulated Paper Order'),
       ),
       body: SingleChildScrollView(
@@ -70,7 +72,7 @@ class _PaperTradingScreenState extends State<PaperTradingScreen> {
                     decoration: InputDecoration(
                       labelText: 'Quantity (Shares)',
                       filled: true,
-                      fillColor: AppColors.elevatedSurface,
+                      fillColor: palette.elevatedSurface,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
@@ -115,9 +117,9 @@ class _PaperTradingScreenState extends State<PaperTradingScreen> {
               variant: _isBuy ? BoldButtonVariant.primary : BoldButtonVariant.danger,
               onPressed: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Simulated Paper Order Executed Successfully!'),
-                    backgroundColor: AppColors.primaryBullish,
+                  SnackBar(
+                    content: const Text('Simulated Paper Order Executed Successfully!'),
+                    backgroundColor: palette.bullishText,
                   ),
                 );
                 Navigator.pop(context);

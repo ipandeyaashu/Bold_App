@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import '../theme/theme_palette.dart';
 import 'gradient_background.dart';
 import '../theme/app_typography.dart';
 import '../theme/app_text.dart';
@@ -134,16 +135,17 @@ class CurvedHeader extends StatelessWidget {
               ),
             ),
 
-          // Curved white sheet
-          const Positioned(
+          // Curved surface sheet
+          Positioned(
             left: 0,
             right: 0,
             bottom: -2, // overlaps the clipped edge so no gradient line shows
             height: _stripHeight + 2,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                color: context.palette.background,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
               ),
             ),
           ),

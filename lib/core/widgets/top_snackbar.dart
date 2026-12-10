@@ -139,7 +139,7 @@ class _TopSnackBarViewState extends State<_TopSnackBarView>
                   ),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x33000000),
+                      color: AppColors.shadow,
                       blurRadius: 16,
                       offset: Offset(0, 6),
                     ),

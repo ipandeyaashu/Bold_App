@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
 import '../../../../core/widgets/status_badge.dart';
@@ -22,6 +22,7 @@ class ScannerScreen extends StatelessWidget {
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
+        foregroundColor: context.palette.onGradient,
         title: const Text('Market Scanner'),
         actions: [
           IconButton(icon: const Icon(Icons.filter_list), onPressed: () {}),

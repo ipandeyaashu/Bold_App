@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_provider.dart';
 import 'navigation/app_router.dart';
 import 'repository/auth/auth_repository.dart';
 
@@ -48,10 +49,14 @@ class _BoldAppState extends ConsumerState<BoldApp> with WidgetsBindingObserver {
       );
     });
 
+    final themeMode = ref.watch(themeModeProvider);
+
     return MaterialApp(
       title: 'BOLD Trading Platform',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkTheme,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeMode,
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _messengerKey,
       initialRoute: _initialRoute,

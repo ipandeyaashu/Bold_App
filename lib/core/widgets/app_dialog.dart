@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import '../theme/theme_palette.dart';
 import 'password_confirm_dialog.dart';
 
 /// Reusable, theme-matched dialogs.
@@ -107,10 +108,11 @@ class AppDialogShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = destructive ? AppColors.lightError : AppColors.lightText;
+    final palette = context.palette;
+    final accent = destructive ? palette.bearishText : palette.textPrimary;
 
     return Dialog(
-      backgroundColor: AppColors.white,
+      backgroundColor: palette.surface,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
@@ -133,21 +135,20 @@ class AppDialogShell extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             context.reusableText(
-            text:   title,
+              text: title,
               textAlign: TextAlign.center,
-                role: AppTextRole.body,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: AppColors.lightText,
-              ),
-
+              role: AppTextRole.body,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: palette.textPrimary,
+            ),
             const SizedBox(height: 8),
             context.reusableText(
               text: message,
               textAlign: TextAlign.center,
               role: AppTextRole.body,
               fontSize: 14,
-              color: AppColors.lightTextSoft,
+              color: palette.textSecondary,
               fontWeight: FontWeight.w400,
             ),
             if (child != null) ...[
@@ -192,13 +193,23 @@ class AppDialogButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final Color bg;
     if (outlined) {
-      bg = AppColors.white;
+      bg = palette.surface;
     } else if (!enabled && !loading) {
-      bg = AppColors.buttonDisabled;
+      bg = palette.elevatedSurface;
     } else {
-      bg = destructive ? AppColors.lightError : AppColors.buttonEnabled;
+      bg = destructive ? palette.bearishText : palette.textPrimary;
+    }
+
+    final Color fg;
+    if (outlined) {
+      fg = enabled ? palette.textPrimary : palette.textDisabled;
+    } else if (!enabled && !loading) {
+      fg = palette.textDisabled;
+    } else {
+      fg = destructive ? AppColors.onBearish : palette.surface;
     }
 
     return SizedBox(
@@ -207,7 +218,7 @@ class AppDialogButton extends StatelessWidget {
         color: bg,
         shape: StadiumBorder(
           side: outlined
-              ? const BorderSide(color: AppColors.lightTextSoft, width: 1.2)
+              ? BorderSide(color: palette.border, width: 1.2)
               : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
@@ -215,25 +226,23 @@ class AppDialogButton extends StatelessWidget {
           onTap: enabled && !loading ? onTap : null,
           child: Center(
             child: loading
-                ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.white,
-              ),
-            )
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: fg,
+                    ),
+                  )
                 : Text(
-              text,
-              style: appTs(
-                role: AppTextRole.body,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: outlined
-                    ? (enabled ? AppColors.lightText : AppColors.lightHint)
-                    : AppColors.white,
-              ),
-            ),
+                    text,
+                    style: appTs(
+                      role: AppTextRole.body,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
+                  ),
           ),
         ),
       ),

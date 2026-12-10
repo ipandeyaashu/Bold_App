@@ -7,30 +7,27 @@ import 'app_text.dart';
 class AppTypography {
   AppTypography._();
 
-  // ── Dark app (dashboard etc.) ────────────────────────────────────────────
+  // ── Semantic app styles (colorless; colored by AppTheme / context.palette) ─
   static TextStyle get displayLarge => appTs(
       fontSize: 28, fontWeight: FontWeight.w700, role: AppTextRole.heading,
-      color: AppColors.primaryText, letterSpacing: -0.5);
+      letterSpacing: -0.5);
 
   static TextStyle get titleLarge => appTs(
       fontSize: 20, fontWeight: FontWeight.w600, role: AppTextRole.subheading,
-      color: AppColors.primaryText, letterSpacing: -0.2);
+      letterSpacing: -0.2);
 
   static TextStyle get titleMedium => appTs(
-      fontSize: 16, fontWeight: FontWeight.w600, role: AppTextRole.subheading,
-      color: AppColors.primaryText);
+      fontSize: 16, fontWeight: FontWeight.w600, role: AppTextRole.subheading);
 
   static TextStyle get bodyMedium => appTs(
-      fontSize: 14, fontWeight: FontWeight.w400, role: AppTextRole.body,
-      color: AppColors.primaryText);
+      fontSize: 14, fontWeight: FontWeight.w400, role: AppTextRole.body);
 
   static TextStyle get bodySmall => appTs(
-      fontSize: 12, fontWeight: FontWeight.w400, role: AppTextRole.body,
-      color: AppColors.secondaryText);
+      fontSize: 12, fontWeight: FontWeight.w400, role: AppTextRole.body);
 
   static TextStyle get labelSmall => appTs(
       fontSize: 11, fontWeight: FontWeight.w500, role: AppTextRole.body,
-      color: AppColors.secondaryText, letterSpacing: 0.3);
+      letterSpacing: 0.3);
 
   /// Tabular figures for real-time tickers and P&L numbers.
   static TextStyle get tabularFigures => appTs(

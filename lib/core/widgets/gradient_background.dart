@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 class GradientBackground extends StatelessWidget {
-  const GradientBackground({super.key});
+  final bool themed;
+
+  const GradientBackground({super.key, this.themed = false});
 
   static Widget _blob({
     required Alignment center,
@@ -62,6 +64,8 @@ class GradientBackground extends StatelessWidget {
           color: AppColors.gradientGlowBottomLeft,
           stops: const [0.0, 0.2, 1.0],
         ),
+        if (themed && Theme.of(context).brightness == Brightness.dark)
+          const ColoredBox(color: AppColors.darkVeil),
       ],
     );
   }

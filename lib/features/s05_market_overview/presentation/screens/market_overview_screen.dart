@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
 
@@ -10,10 +10,12 @@ class MarketOverviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
+        foregroundColor: palette.onGradient,
         title: const Text('Market Overview & Sectors'),
       ),
       body: SingleChildScrollView(
@@ -31,9 +33,9 @@ class MarketOverviewScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _buildStat('Advances', '1,420', AppColors.primaryBullish),
-                      _buildStat('Declines', '890', AppColors.bearishLoss),
-                      _buildStat('Unchanged', '112', AppColors.secondaryText),
+                      _buildStat('Advances', '1,420', palette.bullishText),
+                      _buildStat('Declines', '890', palette.bearishText),
+                      _buildStat('Unchanged', '112', palette.textSecondary),
                     ],
                   ),
                 ],
@@ -50,12 +52,12 @@ class MarketOverviewScreen extends StatelessWidget {
               crossAxisSpacing: 10,
               childAspectRatio: 2.2,
               children: [
-                _buildSectorTile('NIFTY AUTO', '+1.8%', true),
-                _buildSectorTile('NIFTY IT', '+1.2%', true),
-                _buildSectorTile('NIFTY BANK', '-0.3%', false),
-                _buildSectorTile('NIFTY PHARMA', '+0.7%', true),
-                _buildSectorTile('NIFTY FMCG', '-0.5%', false),
-                _buildSectorTile('NIFTY METAL', '+2.4%', true),
+                _buildSectorTile(context, 'NIFTY AUTO', '+1.8%', true),
+                _buildSectorTile(context, 'NIFTY IT', '+1.2%', true),
+                _buildSectorTile(context, 'NIFTY BANK', '-0.3%', false),
+                _buildSectorTile(context, 'NIFTY PHARMA', '+0.7%', true),
+                _buildSectorTile(context, 'NIFTY FMCG', '-0.5%', false),
+                _buildSectorTile(context, 'NIFTY METAL', '+2.4%', true),
               ],
             ),
           ],
@@ -74,20 +76,21 @@ class MarketOverviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSectorTile(String name, String change, bool isPositive) {
-    final color = isPositive ? AppColors.primaryBullish : AppColors.bearishLoss;
+  Widget _buildSectorTile(BuildContext context, String name, String change, bool isPositive) {
+    final palette = context.palette;
+    final color = isPositive ? palette.bullishText : palette.bearishText;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha:0.12),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha:0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(name, style: AppTypography.labelSmall.copyWith(color: AppColors.primaryText)),
+          Text(name, style: AppTypography.labelSmall.copyWith(color: palette.textPrimary)),
           Text(change, style: AppTypography.titleMedium.copyWith(color: color)),
         ],
       ),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_system_ui.dart';
 import '../theme/app_text.dart';
+import '../theme/theme_palette.dart';
 import 'app_drawer.dart';
 import 'curved_header.dart';
 
@@ -13,13 +15,11 @@ class ComingSoonScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: Colors.transparent,
-      ),
+      value: AppSystemUi.styleFor(context),
       child: Scaffold(
-        // White body matching Research screen & Workspace Setup
-        backgroundColor: AppColors.white,
+        backgroundColor: palette.background,
         drawer: const AppDrawer(),
         body: Column(
           children: [
@@ -67,7 +67,7 @@ class ComingSoonScreen extends StatelessWidget {
           role: AppTextRole.heading,
           fontSize: 26,
           fontWeight: FontWeight.w700,
-          color: AppColors.lightText,
+          color: context.palette.textPrimary,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 12),
@@ -77,7 +77,7 @@ class ComingSoonScreen extends StatelessWidget {
           role: AppTextRole.heading,
           fontSize: 14.5,
           fontWeight: FontWeight.w400,
-          color: AppColors.lightTextSoft,
+          color: context.palette.textSecondary,
           height: 1.6,
           textAlign: TextAlign.center,
         ),
@@ -100,7 +100,7 @@ class ComingSoonScreen extends StatelessWidget {
               role: AppTextRole.heading,
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.white,
+              color: context.palette.onGradient,
               letterSpacing: 0.3,
             ),
           ),

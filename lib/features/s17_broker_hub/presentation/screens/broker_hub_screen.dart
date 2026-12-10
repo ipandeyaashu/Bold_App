@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
 import '../../../../core/widgets/status_badge.dart';
@@ -11,6 +12,7 @@ class BrokerHubScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final brokers = [
       {'name': 'Zerodha Kite', 'status': 'Connected', 'lastSync': '12s ago', 'active': true},
       {'name': 'Upstox Pro', 'status': 'Available', 'lastSync': '-', 'active': false},
@@ -24,6 +26,7 @@ class BrokerHubScreen extends StatelessWidget {
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
         backgroundColor: Colors.transparent,
+        foregroundColor: palette.onGradient,
         title: const Text('Broker Connection Hub'),
       ),
       body: ListView(
@@ -33,9 +36,9 @@ class BrokerHubScreen extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: palette.surface,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: palette.border),
             ),
             child: Row(
               children: [
@@ -72,10 +75,10 @@ class BrokerHubScreen extends StatelessWidget {
                       OutlinedButton(
                         onPressed: () {},
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.border),
+                          side: BorderSide(color: palette.border),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                         ),
-                        child: const Text('Connect', style: TextStyle(color: AppColors.primaryText, fontSize: 12)),
+                        child: Text('Connect', style: TextStyle(color: palette.textPrimary, fontSize: 12)),
                       ),
                   ],
                 ),
