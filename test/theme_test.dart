@@ -7,6 +7,7 @@ import 'package:bold_trading_app/core/providers/shared_prefs_provider.dart';
 import 'package:bold_trading_app/core/theme/app_theme.dart';
 import 'package:bold_trading_app/core/theme/theme_palette.dart';
 import 'package:bold_trading_app/core/theme/theme_provider.dart';
+import 'package:bold_trading_app/core/widgets/app_drawer.dart';
 import 'package:bold_trading_app/features/s04_dashboard/presentation/screens/home_dashboard_screen.dart';
 import 'package:bold_trading_app/features/s09_research/presentation/screens/instrument_research_screen.dart';
 import 'package:bold_trading_app/features/s20_profile/presentation/screens/profile_screen.dart';
@@ -120,17 +121,31 @@ void main() {
         expect(find.byType(InstrumentResearchScreen), findsOneWidget);
       });
 
-      testWidgets('ProfileScreen renders with theme switcher in ${entry.key}',
+      testWidgets('ProfileScreen renders in ${entry.key} theme',
           (tester) async {
         await tester.pumpWidget(
           await _wrapScreen(child: const ProfileScreen(), theme: entry.value),
         );
         await tester.pumpAndSettle();
         expect(find.byType(ProfileScreen), findsOneWidget);
+      });
+
+      testWidgets('AppDrawer Appearance expands, switches theme, and collapses',
+          (tester) async {
+        await tester.pumpWidget(
+          await _wrapScreen(child: const AppDrawer(), theme: entry.value),
+        );
+        await tester.pumpAndSettle();
         expect(find.text('Appearance'), findsOneWidget);
-        expect(find.text('Light'), findsOneWidget);
-        expect(find.text('Dark'), findsOneWidget);
-        expect(find.text('System'), findsOneWidget);
+        expect(find.text('Follow device appearance'), findsNothing);
+
+        await tester.tap(find.text('Appearance'));
+        await tester.pumpAndSettle();
+        expect(find.text('Follow device appearance'), findsOneWidget);
+
+        await tester.tap(find.text('Dark'));
+        await tester.pumpAndSettle();
+        expect(find.text('Follow device appearance'), findsNothing);
       });
     }
   });

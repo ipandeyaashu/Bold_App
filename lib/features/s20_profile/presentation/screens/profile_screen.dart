@@ -6,7 +6,6 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_system_ui.dart';
 import '../../../../core/theme/theme_palette.dart';
-import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/utils/profile_image.dart';
 import '../../../../helper/logger/app_logger.dart';
 import '../../../../model/user/user_profile.dart';
@@ -370,8 +369,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ],
                   last: true,
                 ),
-                const SizedBox(height: 24),
-                _buildThemeSelector(),
                 const SizedBox(height: 16),
               ],
             ),
@@ -388,65 +385,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ),
         SizedBox(height: 40 + MediaQuery.of(context).padding.bottom),
       ],
-    );
-  }
-
-  Widget _buildThemeSelector() {
-    final palette = context.palette;
-    final currentMode = ref.watch(themeModeProvider);
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: palette.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.palette_outlined, size: 18, color: palette.textPrimary),
-              const SizedBox(width: 8),
-              context.reusableText(
-                text: 'Appearance',
-                role: AppTextRole.body,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: palette.textPrimary,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(
-                  value: ThemeMode.light,
-                  label: Text('Light'),
-                  icon: Icon(Icons.light_mode_outlined, size: 16),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.dark,
-                  label: Text('Dark'),
-                  icon: Icon(Icons.dark_mode_outlined, size: 16),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  label: Text('System'),
-                  icon: Icon(Icons.settings_suggest_outlined, size: 16),
-                ),
-              ],
-              selected: {currentMode},
-              onSelectionChanged: (selected) {
-                ref.read(themeModeProvider.notifier).setThemeMode(selected.first);
-              },
-            ),
-          ),
-        ],
-      ),
     );
   }
 

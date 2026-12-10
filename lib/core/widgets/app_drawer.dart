@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../repository/auth/auth_repository.dart';
 import '../../repository/user/user_repository.dart';
 import '../network/api_client.dart';
+import '../theme/app_colors.dart';
 import '../theme/theme_palette.dart';
+import '../theme/theme_provider.dart';
 import 'app_dialog.dart';
 import 'top_snackbar.dart';
 
@@ -17,6 +19,7 @@ class AppDrawer extends ConsumerStatefulWidget {
 
 class _AppDrawerState extends ConsumerState<AppDrawer> {
   bool _loggingOut = false;
+  bool _appearanceExpanded = false;
 
   Future<void> _logout() async {
     final ok = await AppDialogs.confirm(
@@ -86,6 +89,178 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
     );
   }
 
+  String _modeLabel(ThemeMode mode) => switch (mode) {
+        ThemeMode.light => 'Light',
+        ThemeMode.dark => 'Dark',
+        ThemeMode.system => 'Auto',
+      };
+
+  Widget _buildAppearanceSection(BuildContext context) {
+    final palette = context.palette;
+    final currentMode = ref.watch(themeModeProvider);
+    final accent = AppColors.accentBlue;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      child: Column(
+        children: [
+          Material(
+            color: _appearanceExpanded
+                ? accent.withValues(alpha: 0.08)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () =>
+                  setState(() => _appearanceExpanded = !_appearanceExpanded),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                child: Row(
+                  children: [
+                    Icon(Icons.palette_outlined,
+                        color: palette.textPrimary, size: 22),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Appearance',
+                            style: TextStyle(
+                              color: palette.textPrimary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          Text(
+                            _modeLabel(currentMode),
+                            style: TextStyle(
+                              color: palette.textSecondary,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      _appearanceExpanded
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      color: palette.textSecondary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (_appearanceExpanded) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: palette.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: palette.border),
+              ),
+              child: Column(
+                children: [
+                  _appearanceOption(
+                    context: context,
+                    icon: Icons.light_mode_outlined,
+                    label: 'Light',
+                    mode: ThemeMode.light,
+                    selected: currentMode == ThemeMode.light,
+                  ),
+                  _appearanceOption(
+                    context: context,
+                    icon: Icons.dark_mode_outlined,
+                    label: 'Dark',
+                    mode: ThemeMode.dark,
+                    selected: currentMode == ThemeMode.dark,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Divider(height: 1, color: palette.divider),
+                  ),
+                  _appearanceOption(
+                    context: context,
+                    icon: Icons.settings_outlined,
+                    label: 'Auto',
+                    subtitle: 'Follow device appearance',
+                    mode: ThemeMode.system,
+                    selected: currentMode == ThemeMode.system,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _appearanceOption({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    String? subtitle,
+    required ThemeMode mode,
+    required bool selected,
+  }) {
+    final palette = context.palette;
+    const accent = AppColors.accentBlue;
+
+    return Material(
+      color: selected ? accent.withValues(alpha: 0.10) : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () {
+          ref.read(themeModeProvider.notifier).setThemeMode(mode);
+          setState(() => _appearanceExpanded = false);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(icon, color: palette.textPrimary, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: palette.textPrimary,
+                        fontSize: 14.5,
+                        fontWeight:
+                            selected ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          color: palette.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (selected)
+                const Icon(Icons.check_rounded, color: accent, size: 18),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Drawer(
@@ -102,6 +277,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                   _item(Icons.workspace_premium_outlined, 'Subscription',
                       '/subscription'),
                   _item(Icons.person_outline, 'Profile', '/profile'),
+                  _buildAppearanceSection(context),
                 ],
               ),
             ),
