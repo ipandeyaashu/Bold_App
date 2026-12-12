@@ -17,6 +17,11 @@ class ApiEndpoints {
   static const String forgotPasswordVerifyOtp = '$authBaseUrl/api/v1/auth/verify-otp';
   static const String resetPassword = '$authBaseUrl/api/v1/auth/reset-password';
 
+  // Research calls (live / exited) – same host as auth
+  static const String instrumentsEquity = '$authBaseUrl/api/v1/instruments/equity';
+  static const String instrumentsFo = '$authBaseUrl/api/v1/instruments/fo';
+  static const String instrumentsCommodities = '$authBaseUrl/api/v1/instruments/commodities';
+
   // Current user (profile) – same host as auth
   static const String userMe = '$authBaseUrl/api/v1/users/me';
   static const String userProfile = '$authBaseUrl/api/v1/users/me/profile';

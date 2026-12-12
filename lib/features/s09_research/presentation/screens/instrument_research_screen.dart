@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_drawer.dart';
 import '../../../../core/widgets/exited_call_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
 import '../../../../core/widgets/gradient_card.dart';
+import '../../../../model/research/research_call.dart';
 import '../../providers/research_provider.dart';
 import '../widgets/research_category_list.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -18,7 +19,8 @@ import '../../../../core/theme/app_text.dart';
 /// State (Riverpod, see providers/research_provider.dart):
 ///  • selectedCategoryProvider – null (cards) / Equity / F&O / Commodities
 ///  • selectedSegmentProvider  – Options / Futures tab
-///  • exitedCallsProvider      – calls for the category + tab
+///  • exitedCallsProvider      – exited calls (API) for the category + tab
+///  • liveCallsProvider        – live calls (API); locked → Subscribe card
 ///  • expandedCallsProvider    – which exited-call cards are expanded
 class InstrumentResearchScreen extends ConsumerWidget {
   const InstrumentResearchScreen({super.key});
@@ -129,64 +131,170 @@ class _ResearchBody extends ConsumerWidget {
   final ResearchCategory category;
   const _ResearchBody({required this.title, required this.category});
 
+  static const _tabsPadding = EdgeInsets.symmetric(horizontal: 17);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final calls = ref.watch(exitedCallsProvider);
-    final expanded = ref.watch(expandedCallsProvider);
+    // While another tab / category is loading, the old answer is not shown.
+    final liveAsync = ref.watch(liveCallsProvider);
+    final live = liveAsync.isLoading ? null : liveAsync.value;
+    final locked = live?.locked ?? false;
+    // Non-null only for a subscribed user.
+    final liveCalls = (live == null || live.locked) ? null : live.calls;
+    final subscribed = liveCalls != null;
+    final hasTabs = category.segments.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: _LockedRecommendationCard(segment: title),
-        ),
-        const SizedBox(height: 25),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: _SubscribeButton(
-            onTap: () => Navigator.pushNamed(context, '/subscription'),
+        // Not subscribed: lock card + subscribe button.
+        if (locked) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: _LockedRecommendationCard(segment: title),
           ),
-        ),
-        const SizedBox(height: 46),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20.5),
-          child: context.reusableText(
-            text: 'Exited Calls',
-            role: AppTextRole.heading,
-            fontSize: 19,
-            fontWeight: FontWeight.w700,
-            color: context.palette.textPrimary,
+          const SizedBox(height: 25),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: _SubscribeButton(
+              onTap: () => Navigator.pushNamed(context, '/subscription'),
+            ),
           ),
-        ),
-        if (category.segments.isNotEmpty) ...[
+          const SizedBox(height: 46),
+        ],
+
+        // Subscribed: tabs first, then the live calls.
+        if (subscribed) ...[
+          if (hasTabs) ...[
+            const SizedBox(height: 16),
+            const Padding(padding: _tabsPadding, child: _OptionsFuturesTabs()),
+          ],
+          const SizedBox(height: 24),
+          const _SectionTitle('Live Calls'),
           const SizedBox(height: 16),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 17),
-            child: _OptionsFuturesTabs(),
+          _CallList(
+            calls: liveCalls,
+            emptyText: 'No live calls right now.',
           ),
+          const SizedBox(height: 32),
+        ],
+
+        const _SectionTitle('Exited Calls'),
+        if (!subscribed && hasTabs) ...[
+          const SizedBox(height: 16),
+          const Padding(padding: _tabsPadding, child: _OptionsFuturesTabs()),
         ],
         const SizedBox(height: 20),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 17),
-          child: Column(
-            children: [
-              for (int i = 0; i < calls.length; i++) ...[
-                if (i > 0) const SizedBox(height: 17.5),
-                ExitedCallCard(
-                  key: ValueKey(calls[i].id),
-                  call: calls[i],
-                  expanded: expanded.contains(calls[i].id),
-                  onToggle: () => ref
-                      .read(expandedCallsProvider.notifier)
-                      .toggle(calls[i].id),
-                ),
-              ],
-            ],
+        ref.watch(exitedCallsProvider).when(
+          data: (calls) => _CallList(
+            calls: calls,
+            emptyText: 'No exited calls yet.',
+          ),
+          loading: () => const _Loading(),
+          error: (e, _) => _ErrorView(
+            message: e.toString(),
+            onRetry: () => ref.invalidate(exitedCallsProvider),
           ),
         ),
         const SizedBox(height: 24),
       ],
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  const _SectionTitle(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20.5),
+      child: context.reusableText(
+        text: text,
+        role: AppTextRole.heading,
+        fontSize: 19,
+        fontWeight: FontWeight.w700,
+        color: context.palette.textPrimary,
+      ),
+    );
+  }
+}
+
+/// Expandable call cards (live or exited), or [emptyText] when there are none.
+class _CallList extends ConsumerWidget {
+  final List<ResearchCall> calls;
+  final String emptyText;
+  const _CallList({required this.calls, required this.emptyText});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (calls.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20.5, vertical: 8),
+        child: context.reusableText(
+          text: emptyText,
+          role: AppTextRole.body,
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+          color: context.palette.textSecondary,
+        ),
+      );
+    }
+    final expanded = ref.watch(expandedCallsProvider);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 17),
+      child: Column(
+        children: [
+          for (int i = 0; i < calls.length; i++) ...[
+            if (i > 0) const SizedBox(height: 17.5),
+            ExitedCallCard(
+              key: ValueKey(calls[i].id),
+              call: calls[i],
+              expanded: expanded.contains(calls[i].id),
+              onToggle: () =>
+                  ref.read(expandedCallsProvider.notifier).toggle(calls[i].id),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 32),
+    child: Center(child: CircularProgressIndicator()),
+  );
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ErrorView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20.5, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          context.reusableText(
+            text: message,
+            role: AppTextRole.body,
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+            color: context.palette.textSecondary,
+          ),
+          const SizedBox(height: 8),
+          TextButton(onPressed: onRetry, child: const Text('Try again')),
+        ],
+      ),
     );
   }
 }
@@ -328,7 +436,7 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
             decoration: BoxDecoration(
               color: context.palette.background,
               borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(24)),
+              const BorderRadius.vertical(top: Radius.circular(24)),
             ),
           ),
         ),

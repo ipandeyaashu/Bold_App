@@ -1,57 +1,14 @@
 import 'package:flutter/material.dart';
+import '../../model/research/research_call.dart';
 import '../theme/app_colors.dart';
 import 'gradient_card.dart';
 import '../theme/app_text.dart';
 
-enum CallSentiment { bullish, bearish }
-
-/// One traded leg, e.g. "BUY 17TH NOV 25450 PE"  entry ₹25.00  exit ₹41.00
-class CallLeg {
-  final String label;
-  final bool isBuy;
-  final String entry;
-  final String exit;
-  const CallLeg({
-    required this.label,
-    required this.isBuy,
-    required this.entry,
-    required this.exit,
-  });
-}
-
-/// Data for [ExitedCallCard].
-class ExitedCall {
-  final String id;
-  final String strategy; // header strip text
-  final Color stripColor; // header strip colour
-  final String symbol;
-  final CallSentiment sentiment;
-  final List<CallLeg> legs;
-  final bool isProfit;
-  final String resultValue; // e.g. ₹1040 / -₹475
-  final String returnPct; // e.g. 64.0%
-  final String recommendedOn;
-  final String duration;
-  final String exitedOn;
-
-  const ExitedCall({
-    required this.id,
-    required this.strategy,
-    required this.stripColor,
-    required this.symbol,
-    required this.sentiment,
-    required this.legs,
-    required this.isProfit,
-    required this.resultValue,
-    required this.returnPct,
-    required this.recommendedOn,
-    required this.duration,
-    required this.exitedOn,
-  });
-}
-
-/// Expandable "exited call" card. Tap the header strip to show / hide the
-/// recommendation details (date, duration, exit date).
+/// Expandable call card for exited AND live calls. Tap the header strip to
+/// show / hide the details (dates, duration / time horizon, reason).
+///
+/// Live calls show the current price instead of the exit price, plus the
+/// target and stop loss of each leg.
 ///
 /// The card is controlled: the parent decides [expanded] (e.g. from a
 /// Riverpod provider) and reacts to [onToggle].
@@ -59,7 +16,7 @@ class ExitedCallCard extends StatelessWidget {
   static const double _valueColumn = 54;
   static const double _sidePad = 13.5;
 
-  final ExitedCall call;
+  final ResearchCall call;
   final bool expanded;
   final VoidCallback onToggle;
 
@@ -97,17 +54,17 @@ class ExitedCallCard extends StatelessWidget {
                   children: [
                     _buildInstrument(c),
                     const SizedBox(height: 12),
-                    _buildColumnLabels(),
+                    _buildColumnLabels(c.isLive),
                     for (int i = 0; i < c.legs.length; i++) ...[
                       if (i > 0) const SizedBox(height: 5.5),
-                      _buildLeg(c.legs[i]),
+                      _buildLeg(c, c.legs[i]),
                     ],
                     const SizedBox(height: 11),
                     _divider(),
-                    _statRow(c.isProfit ? 'Profit' : 'Loss', c.resultValue,
-                        resultColor),
+                    _statRow(
+                        c.isProfit ? 'Profit' : 'Loss', c.pnlText, resultColor),
                     _divider(),
-                    _statRow('% Return', c.returnPct, resultColor),
+                    _statRow('% Return', c.returnText, resultColor),
                   ],
                 ),
               ),
@@ -120,7 +77,7 @@ class ExitedCallCard extends StatelessWidget {
 
   // ── Header strip ──────────────────────────────────────────────────────────
 
-  Widget _buildStrip(ExitedCall c) {
+  Widget _buildStrip(ResearchCall c) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onToggle,
@@ -129,7 +86,10 @@ class ExitedCallCard extends StatelessWidget {
         padding: const EdgeInsets.only(left: _sidePad, right: 10),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [c.stripColor, AppColors.cardDark],
+            colors: [
+              c.isMultiLeg ? AppColors.stripBlue : AppColors.stripTeal,
+              AppColors.cardDark,
+            ],
           ),
         ),
         child: Row(
@@ -148,6 +108,20 @@ class ExitedCallCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (c.isLive) ...[
+              const Icon(Icons.circle, size: 7, color: AppColors.profitGreen),
+              const SizedBox(width: 4),
+              Text(
+                'LIVE',
+                style: appTs(
+                  role: AppTextRole.body,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                  color: AppColors.profitGreen,
+                ),
+              ),
+            ],
             Icon(
               expanded
                   ? Icons.keyboard_arrow_up_rounded
@@ -163,7 +137,7 @@ class ExitedCallCard extends StatelessWidget {
 
   // ── Instrument (logo + name + sentiment) ──────────────────────────────────
 
-  Widget _buildInstrument(ExitedCall c) {
+  Widget _buildInstrument(ResearchCall c) {
     final bullish = c.sentiment == CallSentiment.bullish;
     final tone = bullish ? AppColors.profitGreen : AppColors.lossRed;
 
@@ -177,15 +151,7 @@ class ExitedCallCard extends StatelessWidget {
             color: AppColors.white,
             borderRadius: BorderRadius.circular(4),
           ),
-          child: ShaderMask(
-            blendMode: BlendMode.srcIn,
-            shaderCallback: (r) => const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppColors.gradientBase, AppColors.gradientPurple],
-            ).createShader(r),
-            child: const Icon(Icons.image_rounded, size: 29),
-          ),
+          child: _buildLogo(c),
         ),
         const SizedBox(width: 8.5),
         Column(
@@ -227,9 +193,30 @@ class ExitedCallCard extends StatelessWidget {
     );
   }
 
+  /// The logo from the API, or the placeholder icon when it is missing or
+  /// cannot be loaded.
+  Widget _buildLogo(ResearchCall c) {
+    final placeholder = ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (r) => const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.gradientBase, AppColors.gradientPurple],
+      ).createShader(r),
+      child: const Icon(Icons.image_rounded, size: 29),
+    );
+    final url = c.logoUrl;
+    if (url == null) return placeholder;
+    return Image.network(
+      url,
+      fit: BoxFit.contain,
+      errorBuilder: (_, __, ___) => placeholder,
+    );
+  }
+
   // ── Legs ──────────────────────────────────────────────────────────────────
 
-  Widget _buildColumnLabels() {
+  Widget _buildColumnLabels(bool live) {
     final style = appTs(
       role: AppTextRole.body,
       fontSize: 14.5,
@@ -248,14 +235,18 @@ class ExitedCallCard extends StatelessWidget {
           const SizedBox(width: 7),
           SizedBox(
             width: _valueColumn,
-            child: Text('Exit', textAlign: TextAlign.right, style: style),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(live ? 'Current' : 'Exit', style: style),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildLeg(CallLeg leg) {
+  Widget _buildLeg(ResearchCall c, ResearchLeg leg) {
     final style = appTs(
       role: AppTextRole.body,
       fontSize: 14,
@@ -274,7 +265,7 @@ class ExitedCallCard extends StatelessWidget {
       ),
     );
 
-    return SizedBox(
+    final row = SizedBox(
       height: 18,
       child: Row(
         children: [
@@ -291,14 +282,35 @@ class ExitedCallCard extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(leg.label, style: style),
+              child: Text(leg.label(c.symbol), style: style),
             ),
           ),
-          value(leg.entry),
+          value(leg.entryText),
           const SizedBox(width: 7),
-          value(leg.exit),
+          value(leg.valueText(live: c.isLive)),
         ],
       ),
+    );
+
+    // Live calls also show the target and stop loss under each leg.
+    if (!c.isLive || !leg.hasTargetOrStop) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsets.only(left: 10, top: 2),
+          child: Text(
+            'Target ${leg.targetText}   ·   Stop loss ${leg.stopLossText}',
+            style: appTs(
+              role: AppTextRole.body,
+              fontSize: 11.5,
+              letterSpacing: 0.2,
+              color: AppColors.cardMuted,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -337,10 +349,22 @@ class ExitedCallCard extends StatelessWidget {
 
   // ── Light footer band ─────────────────────────────────────────────────────
 
-  Widget _buildFooter(ExitedCall c) {
-    Widget row(String label, String value, {bool last = false}) {
+  Widget _buildFooter(ResearchCall c) {
+    final rows = <(String, String)>[
+      ('Date of recommendation', c.recommendedText),
+      if (c.isLive) ...[
+        if (c.timeHorizon != null) ('Time horizon', c.timeHorizon!),
+        if (c.updatedText != null) ('Last updated', c.updatedText!),
+      ] else ...[
+        ('Duration', c.durationText),
+        ('Exit Date', c.exitedText),
+      ],
+    ];
+    final reason = c.rationale;
+
+    Widget row(String label, String value, {required bool last}) {
       return Container(
-        height: 45,
+        constraints: const BoxConstraints(minHeight: 45),
         margin: const EdgeInsets.symmetric(horizontal: 19.5),
         decoration: BoxDecoration(
           border: last
@@ -361,14 +385,18 @@ class ExitedCallCard extends StatelessWidget {
                 color: AppColors.bandLabel,
               ),
             ),
-            Text(
-              value,
-              style: appTs(
-                role: AppTextRole.body,
-                fontSize: 14.5,
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0.2,
-                color: AppColors.bandValue,
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                value,
+                textAlign: TextAlign.right,
+                style: appTs(
+                  role: AppTextRole.body,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.2,
+                  color: AppColors.bandValue,
+                ),
               ),
             ),
           ],
@@ -378,9 +406,38 @@ class ExitedCallCard extends StatelessWidget {
 
     return Column(
       children: [
-        row('Date of recommendation', c.recommendedOn),
-        row('Duration', c.duration),
-        row('Exit Date', c.exitedOn, last: true),
+        for (int i = 0; i < rows.length; i++)
+          row(rows[i].$1, rows[i].$2, last: i == rows.length - 1 && reason == null),
+        if (reason != null)
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 19.5),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            alignment: Alignment.centerLeft,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Why this call',
+                  style: appTs(
+                    role: AppTextRole.body,
+                    fontSize: 14.5,
+                    letterSpacing: 0.3,
+                    color: AppColors.bandLabel,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  reason,
+                  style: appTs(
+                    role: AppTextRole.body,
+                    fontSize: 13.5,
+                    height: 1.35,
+                    color: AppColors.bandValue,
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

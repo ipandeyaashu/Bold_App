@@ -1,23 +1,46 @@
+import 'dart:async';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/exited_call_card.dart';
+import '../../../core/constants/api_endpoints.dart';
+import '../../../core/network/api_client.dart';
+import '../../../helper/logger/app_logger.dart';
+import '../../../model/research/research_call.dart';
+import '../../../repository/research/research_repository.dart';
 
 /// The three cards shown first on the Research tab.
 enum ResearchCategory {
-  equity('Equity', 'Stock recommendations', 'For Smart Investors', []),
+  equity('Equity', 'Stock recommendations', 'For Smart Investors',
+      ApiEndpoints.instrumentsEquity, []),
   fno('F&O', 'Futures & Options', 'For Brave Souls',
+      ApiEndpoints.instrumentsFo,
       [ResearchSegment.options, ResearchSegment.futures]),
   commodities('Commodities', 'Gold, crude oil and more', 'For Market Movers',
+      ApiEndpoints.instrumentsCommodities,
       [ResearchSegment.options, ResearchSegment.futures]);
 
   final String label;
   final String description;
   final String tagline;
 
+  /// API that returns this category's calls.
+  final String endpoint;
+
   /// Inner tabs of the list screen. Empty means no tab bar.
   final List<ResearchSegment> segments;
-  const ResearchCategory(
-      this.label, this.description, this.tagline, this.segments);
+  const ResearchCategory(this.label, this.description, this.tagline,
+      this.endpoint, this.segments);
+
+  /// Value of the `instrument_type` filter for the Options / Futures tab.
+  /// TODO: confirm the exact values with the backend (only OPTIDX, OPTSTK
+  /// and FUTIDX appear in the API docs).
+  String? instrumentTypes(ResearchSegment segment) {
+    final options = segment == ResearchSegment.options;
+    return switch (this) {
+      ResearchCategory.equity => null,
+      ResearchCategory.fno => options ? 'OPTIDX,OPTSTK' : 'FUTIDX,FUTSTK',
+      ResearchCategory.commodities => options ? 'OPTFUT' : 'FUTCOM',
+    };
+  }
 }
 
 /// null → category cards, otherwise that category's list screen.
@@ -60,24 +83,138 @@ NotifierProvider<SelectedSegmentNotifier, ResearchSegment>(
   SelectedSegmentNotifier.new,
 );
 
-/// Exited calls for the selected category and segment.
-/// TODO: replace the sample lists with an API / repository call.
-final exitedCallsProvider = Provider<List<ExitedCall>>((ref) {
+/// Exited calls for the selected category and tab.
+final exitedCallsProvider =
+FutureProvider.autoDispose<List<ResearchCall>>((ref) {
+  final category = ref.watch(selectedCategoryProvider);
   final segment = ref.watch(selectedSegmentProvider);
-  final isOptions = segment == ResearchSegment.options;
-  return switch (ref.watch(selectedCategoryProvider)) {
-    ResearchCategory.equity => _equityCalls,
-    ResearchCategory.fno => isOptions ? _optionCalls : _futureCalls,
-    ResearchCategory.commodities =>
-    isOptions ? _commodityOptionCalls : _commodityFutureCalls,
-    null => const [],
-  };
+  if (category == null) return const <ResearchCall>[];
+  return ref.watch(researchRepositoryProvider).fetchCalls(
+    endpoint: category.endpoint,
+    status: CallStatus.exited,
+    instrumentTypes: category.instrumentTypes(segment),
+  );
 });
+
+/// Live calls, or [locked] when the user has no subscription.
+class LiveCalls {
+  final List<ResearchCall> calls;
+  final bool locked;
+  const LiveCalls(this.calls) : locked = false;
+  const LiveCalls.locked()
+      : calls = const [],
+        locked = true;
+}
+
+/// How often live prices are reloaded while the screen is open.
+/// TODO: align with the backend's price update interval.
+const _liveRefresh = Duration(seconds: 30);
+
+/// Live calls for the selected category and tab.
+///
+///  • Locked: the API answers 403 when the user is not subscribed
+///    (assumption – confirm with the backend) → "Subscribe to unlock".
+///  • Prices reload every [_liveRefresh] without a loading flash; if one
+///    reload fails the last prices stay on screen.
+///  • Reloading pauses while the app is in the background and runs again as
+///    soon as it comes back.
+class LiveCallsNotifier extends AsyncNotifier<LiveCalls>
+    with WidgetsBindingObserver {
+  Timer? _timer;
+
+  /// Bumped on every rebuild / dispose so late responses are ignored.
+  int _generation = 0;
+
+  @override
+  Future<LiveCalls> build() async {
+    final category = ref.watch(selectedCategoryProvider);
+    final segment = ref.watch(selectedSegmentProvider);
+    final generation = ++_generation;
+    ref.onDispose(_stop);
+    if (category == null) return const LiveCalls([]);
+
+    WidgetsBinding.instance.addObserver(this);
+    final LiveCalls result;
+    try {
+      result = await _fetch(category, segment);
+    } catch (_) {
+      _startTimer(generation); // try again later
+      rethrow;
+    }
+    if (!result.locked) _startTimer(generation);
+    return result;
+  }
+
+  Future<LiveCalls> _fetch(
+      ResearchCategory category,
+      ResearchSegment segment,
+      ) async {
+    try {
+      final calls = await ref.read(researchRepositoryProvider).fetchCalls(
+        endpoint: category.endpoint,
+        status: CallStatus.live,
+        instrumentTypes: category.instrumentTypes(segment),
+      );
+      return LiveCalls(calls);
+    } on ApiException catch (e) {
+      if (e.statusCode == 402 || e.statusCode == 403) {
+        return const LiveCalls.locked();
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _refresh(int generation) async {
+    if (generation != _generation) return;
+    final category = ref.read(selectedCategoryProvider);
+    final segment = ref.read(selectedSegmentProvider);
+    if (category == null) return;
+    try {
+      final result = await _fetch(category, segment);
+      if (generation != _generation) return;
+      state = AsyncData(result);
+      if (result.locked) _timer?.cancel();
+    } catch (e, st) {
+      if (generation != _generation) return;
+      AppLogger.w('Live calls refresh failed: $e');
+      // Keep showing the last prices; only show an error if there are none.
+      if (!state.hasValue) state = AsyncError(e, st);
+    }
+  }
+
+  void _startTimer(int generation) {
+    _timer?.cancel();
+    _timer = Timer.periodic(_liveRefresh, (_) => _refresh(generation));
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    _timer = null;
+    _generation++;
+    WidgetsBinding.instance.removeObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
+    if (lifecycle == AppLifecycleState.paused) {
+      _timer?.cancel(); // background: stop reloading
+    } else if (lifecycle == AppLifecycleState.resumed) {
+      if (state.value?.locked ?? false) return;
+      _refresh(_generation);
+      _startTimer(_generation);
+    }
+  }
+}
+
+final liveCallsProvider =
+AsyncNotifierProvider.autoDispose<LiveCallsNotifier, LiveCalls>(
+  LiveCallsNotifier.new,
+);
 
 /// Ids of the exited-call cards that are currently expanded.
 class ExpandedCallsNotifier extends Notifier<Set<String>> {
   @override
-  Set<String> build() => {'opt-1', 'fut-1'}; // first card of each tab open
+  Set<String> build() => {};
 
   void toggle(String id) {
     final next = {...state};
@@ -90,158 +227,3 @@ final expandedCallsProvider =
 NotifierProvider<ExpandedCallsNotifier, Set<String>>(
   ExpandedCallsNotifier.new,
 );
-
-// ── Sample data ─────────────────────────────────────────────────────────────
-
-const List<ExitedCall> _optionCalls = [
-  ExitedCall(
-    id: 'opt-1',
-    strategy: 'Single strike option trade',
-    stripColor: AppColors.stripTeal,
-    symbol: 'NIFTY',
-    sentiment: CallSentiment.bearish,
-    legs: [
-      CallLeg(
-        label: 'BUY 17TH NOV 25450 PE',
-        isBuy: true,
-        entry: '₹25.00',
-        exit: '₹41.00',
-      ),
-    ],
-    isProfit: true,
-    resultValue: '₹1040',
-    returnPct: '64.0%',
-    recommendedOn: '17 Nov 2026',
-    duration: '1',
-    exitedOn: '17 Nov 2026',
-  ),
-  ExitedCall(
-    id: 'opt-2',
-    strategy: 'Trade both, one after another',
-    stripColor: AppColors.stripBlue,
-    symbol: 'NIFTY',
-    sentiment: CallSentiment.bearish,
-    legs: [
-      CallLeg(
-        label: 'BUY 17TH NOV 25500 CE',
-        isBuy: true,
-        entry: '₹25.00',
-        exit: '₹27.00',
-      ),
-      CallLeg(
-        label: 'SELL 17TH NOV 25350 CE',
-        isBuy: false,
-        entry: '₹112.00',
-        exit: '₹120.00',
-      ),
-    ],
-    isProfit: false,
-    resultValue: '-₹475',
-    returnPct: '-19.0%',
-    recommendedOn: '17 Nov 2026',
-    duration: '1',
-    exitedOn: '17 Nov 2026',
-  ),
-];
-
-const List<ExitedCall> _futureCalls = [
-  ExitedCall(
-    id: 'fut-1',
-    strategy: 'Futures long trade',
-    stripColor: AppColors.stripTeal,
-    symbol: 'NIFTY',
-    sentiment: CallSentiment.bullish,
-    legs: [
-      CallLeg(
-        label: 'BUY NIFTY NOV FUT',
-        isBuy: true,
-        entry: '₹25410',
-        exit: '₹25476',
-      ),
-    ],
-    isProfit: true,
-    resultValue: '₹4290',
-    returnPct: '0.3%',
-    recommendedOn: '17 Nov 2026',
-    duration: '1',
-    exitedOn: '17 Nov 2026',
-  ),
-  ExitedCall(
-    id: 'fut-2',
-    strategy: 'Futures short trade',
-    stripColor: AppColors.stripBlue,
-    symbol: 'BANKNIFTY',
-    sentiment: CallSentiment.bearish,
-    legs: [
-      CallLeg(
-        label: 'SELL BANKNIFTY NOV FUT',
-        isBuy: false,
-        entry: '₹57120',
-        exit: '₹57285',
-      ),
-    ],
-    isProfit: false,
-    resultValue: '-₹4125',
-    returnPct: '-0.3%',
-    recommendedOn: '17 Nov 2026',
-    duration: '1',
-    exitedOn: '17 Nov 2026',
-  ),
-];
-
-const List<ExitedCall> _equityCalls = [
-  ExitedCall(
-    id: 'eq-1',
-    strategy: 'Equity delivery trade',
-    stripColor: AppColors.stripTeal,
-    symbol: 'RELIANCE',
-    sentiment: CallSentiment.bullish,
-    legs: [
-      CallLeg(label: 'BUY RELIANCE', isBuy: true, entry: '₹1400', exit: '₹1470'),
-    ],
-    isProfit: true,
-    resultValue: '₹700',
-    returnPct: '5.0%',
-    recommendedOn: '17 Nov 2026',
-    duration: '1',
-    exitedOn: '17 Nov 2026',
-  ),
-];
-
-const List<ExitedCall> _commodityOptionCalls = [
-  ExitedCall(
-    id: 'com-opt-1',
-    strategy: 'Commodity option trade',
-    stripColor: AppColors.stripTeal,
-    symbol: 'CRUDEOIL',
-    sentiment: CallSentiment.bullish,
-    legs: [
-      CallLeg(label: 'BUY NOV 5200 CE', isBuy: true, entry: '₹120', exit: '₹150'),
-    ],
-    isProfit: true,
-    resultValue: '₹3000',
-    returnPct: '25.0%',
-    recommendedOn: '17 Nov 2026',
-    duration: '1',
-    exitedOn: '17 Nov 2026',
-  ),
-];
-
-const List<ExitedCall> _commodityFutureCalls = [
-  ExitedCall(
-    id: 'com-fut-1',
-    strategy: 'Commodity futures trade',
-    stripColor: AppColors.stripTeal,
-    symbol: 'CRUDEOIL',
-    sentiment: CallSentiment.bullish,
-    legs: [
-      CallLeg(label: 'BUY NOV FUT', isBuy: true, entry: '₹5200', exit: '₹5250'),
-    ],
-    isProfit: true,
-    resultValue: '₹5000',
-    returnPct: '1.0%',
-    recommendedOn: '17 Nov 2026',
-    duration: '1',
-    exitedOn: '17 Nov 2026',
-  ),
-];
