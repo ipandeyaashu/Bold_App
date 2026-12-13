@@ -10,11 +10,15 @@ class ProfileNotifier extends AsyncNotifier<UserProfile> {
   Future<UserProfile> build() => ref.read(userRepositoryProvider).fetchMe();
 
   /// Saves the editable fields. Throws [ApiException] on failure.
+  ///
+  /// [preferences] are the full preferences object to send; null keeps the
+  /// ones that were loaded (they are always re-sent so nothing is wiped).
   Future<UserProfile> save({
     required String fullName,
     required int age,
     required String mobile,
     String? profileImageBase64,
+    UserPreferences? preferences,
   }) async {
     final current = await future;
     final updated = await ref.read(userRepositoryProvider).updateMe(
@@ -22,7 +26,7 @@ class ProfileNotifier extends AsyncNotifier<UserProfile> {
       age: age,
       mobile: mobile,
       profileImageBase64: profileImageBase64,
-      preferences: current.preferences, // keep existing preferences
+      preferences: preferences ?? current.preferences,
     );
     if (ref.mounted) state = AsyncData(updated);
     return updated;

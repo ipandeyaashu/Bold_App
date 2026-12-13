@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../../model/subscription/subscription_plan.dart';
+import '../../../model/subscription/user_subscription.dart';
 import '../../../repository/subscription/subscription_repository.dart';
 
 /// Plans shown on the subscription screen (GET /subscriptions/plans).
@@ -18,6 +19,13 @@ final subscriptionPlansProvider = FutureProvider.autoDispose
 /// the user really has, not for every segment.
 final activeSegmentsProvider = FutureProvider.autoDispose<Set<String>>(
       (ref) => ref.watch(subscriptionRepositoryProvider).activeSegments(),
+);
+
+/// Every subscription of the user (GET /subscriptions/me), for the profile
+/// page. Reloaded each time the profile opens.
+final mySubscriptionsProvider =
+FutureProvider.autoDispose<List<UserSubscription>>(
+      (ref) => ref.watch(subscriptionRepositoryProvider).fetchMySubscriptions(),
 );
 
 /// Whether the signed-in user has an active subscription (any segment).

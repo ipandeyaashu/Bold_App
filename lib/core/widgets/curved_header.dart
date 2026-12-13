@@ -5,6 +5,19 @@ import 'gradient_background.dart';
 import '../theme/app_typography.dart';
 import '../theme/app_text.dart';
 
+/// One icon button for the right side of [CurvedHeader] (e.g. search, add).
+class CurvedHeaderAction {
+  final IconData icon;
+  final VoidCallback onTap;
+  final String? tooltip;
+
+  const CurvedHeaderAction({
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+  });
+}
+
 class CurvedHeader extends StatelessWidget {
   static const double height = 254;
   static const double _stripHeight = 28;
@@ -21,6 +34,10 @@ class CurvedHeader extends StatelessWidget {
   /// Set to false to hide the bell (e.g. on the alerts screen itself).
   final bool showBell;
 
+  /// Icons for the right side, in the bell's place (e.g. search + add on
+  /// Watchlists). When not empty they replace the bell.
+  final List<CurvedHeaderAction> actions;
+
   const CurvedHeader({
     super.key,
     required this.title,
@@ -29,6 +46,7 @@ class CurvedHeader extends StatelessWidget {
     this.onBell,
     this.onBack,
     this.showBell = true,
+    this.actions = const [],
   });
 
   @override
@@ -69,8 +87,32 @@ class CurvedHeader extends StatelessWidget {
             ),
           ),
 
+          // Custom right-side icons (search, add …)
+          if (actions.isNotEmpty)
+            Positioned(
+              top: 46,
+              right: 10,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final a in actions)
+                    Tooltip(
+                      message: a.tooltip ?? '',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: a.onTap,
+                        child: Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: Icon(a.icon, size: 26, color: AppColors.white),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
           // Bell
-          if (showBell)
+          if (showBell && actions.isEmpty)
             Positioned(
               top: 51,
               right: 16,
@@ -145,7 +187,7 @@ class CurvedHeader extends StatelessWidget {
               decoration: BoxDecoration(
                 color: context.palette.background,
                 borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(24)),
+                const BorderRadius.vertical(top: Radius.circular(24)),
               ),
             ),
           ),

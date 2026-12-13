@@ -10,6 +10,7 @@ import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/curved_header.dart';
 import '../../../../core/widgets/top_snackbar.dart';
 import '../../../../model/subscription/subscription_plan.dart';
+import '../../../../model/subscription/user_subscription.dart';
 import '../../providers/subscription_provider.dart';
 
 /// S19 — Subscription plans.
@@ -36,13 +37,43 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
   static final NumberFormat _inr = NumberFormat.decimalPattern('en_IN');
   static String _money(int v) => '₹${_inr.format(v)}';
 
+  /// The plan the user tapped, or null – nothing is preselected, and the
+  /// "Total Payable" bar only appears once a plan is chosen.
   SubscriptionPlan? _selected(List<SubscriptionPlan> plans) {
-    if (plans.isEmpty) return null;
-    return plans.firstWhere(
-          (p) => p.id == _selectedId,
-      orElse: () => plans.firstWhere((p) => p.bestSelling,
-          orElse: () => plans.first),
-    );
+    final id = _selectedId;
+    if (id == null) return null;
+    for (final p in plans) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  /// Tap selects a plan; tapping the selected plan again clears it.
+  void _toggle(SubscriptionPlan p) =>
+      setState(() => _selectedId = _selectedId == p.id ? null : p.id);
+
+  static const _segmentOrder = ['EQUITY', 'FO', 'COMMODITY'];
+
+  static String _segmentLabel(String code) => switch (code) {
+    'EQUITY' => 'Equity',
+    'FO' => 'F&O',
+    'COMMODITY' => 'Commodity',
+    _ => code,
+  };
+
+  /// Basic plans grouped by segment: Equity, F&O, Commodity (then others).
+  static List<MapEntry<String, List<SubscriptionPlan>>> _groupBySegment(
+      List<SubscriptionPlan> plans) {
+    final groups = <String, List<SubscriptionPlan>>{};
+    for (final p in plans) {
+      groups.putIfAbsent(p.segmentCode.toUpperCase(), () => []).add(p);
+    }
+    int rank(String code) {
+      final i = _segmentOrder.indexOf(code);
+      return i < 0 ? _segmentOrder.length : i;
+    }
+    return groups.entries.toList()
+      ..sort((a, b) => rank(a.key).compareTo(rank(b.key)));
   }
 
   Future<void> _subscribe(SubscriptionPlan plan) async {
@@ -75,6 +106,13 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
     final plansAsync = ref.watch(subscriptionPlansProvider(segment));
     final activeSegments =
         ref.watch(activeSegmentsProvider).value ?? const <String>{};
+    // Plans the user has right now – their card gets the "Subscribed" tag.
+    final mySubs =
+        ref.watch(mySubscriptionsProvider).value ?? const <UserSubscription>[];
+    final activePlanIds = <String>{
+      for (final s in mySubs)
+        if (s.isActiveNow && s.plan != null) s.plan!.id,
+    };
     final plans = plansAsync.value ?? const <SubscriptionPlan>[];
     final selected = _selected(plans);
     // Subscribed to THIS plan's segment (an Equity plan must not block F&O).
@@ -97,10 +135,20 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   CurvedHeader(
                     title: 'Become a $_brand Believer',
                     subtitle: 'Check out our subscription plans',
+                    showBell: false,
                     onBack: () => Navigator.maybePop(context),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    // Clear of the system bar while the total bar is hidden.
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      8,
+                      16,
+                      16 +
+                          (selected == null
+                              ? MediaQuery.of(context).padding.bottom
+                              : 0),
+                    ),
                     child: plansAsync.when(
                       loading: () => const Padding(
                         padding: EdgeInsets.symmetric(vertical: 48),
@@ -120,18 +168,21 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                           : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (basic.isNotEmpty) ...[
-                            _SectionHeading('$_brand Basic plan'),
+                          // One section per category, so the plans of
+                          // Equity, F&O and Commodity are not mixed.
+                          for (final g in _groupBySegment(basic)) ...[
+                            _SectionHeading('${_segmentLabel(g.key)} plans'),
                             const SizedBox(height: 10),
-                            for (final p in basic) ...[
+                            for (final p in g.value) ...[
                               _PlanCard(
                                 plan: p,
                                 selected: p.id == selected?.id,
-                                onTap: () =>
-                                    setState(() => _selectedId = p.id),
+                                subscribed: activePlanIds.contains(p.id),
+                                onTap: () => _toggle(p),
                               ),
                               const SizedBox(height: 12),
                             ],
+                            const SizedBox(height: 8),
                           ],
                           if (combos.isNotEmpty) ...[
                             const SizedBox(height: 8),
@@ -141,8 +192,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                               _PlanCard(
                                 plan: p,
                                 selected: p.id == selected?.id,
-                                onTap: () =>
-                                    setState(() => _selectedId = p.id),
+                                subscribed: activePlanIds.contains(p.id),
+                                onTap: () => _toggle(p),
                               ),
                               const SizedBox(height: 12),
                             ],
@@ -154,14 +205,21 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 ],
               ),
             ),
-            if (selected != null)
-              _CheckoutBar(
+            // Appears only after the user picks a plan.
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              alignment: Alignment.bottomCenter,
+              child: selected == null
+                  ? const SizedBox(width: double.infinity)
+                  : _CheckoutBar(
                 plan: selected,
                 money: _money,
                 paying: _paying,
                 subscribed: subscribed,
                 onSubscribe: () => _subscribe(selected),
               ),
+            ),
           ],
         ),
       ),
@@ -227,14 +285,31 @@ class _PlansError extends StatelessWidget {
 // Plan card
 // -----------------------------------------------------------------------------
 
+/// The API names plans "COMMODITY Monthly"; under a category heading the
+/// category is already known, so only "Monthly" is shown.
+String _planTitle(SubscriptionPlan plan) {
+  final prefix = plan.segmentCode;
+  if (!plan.isCombo &&
+      prefix.isNotEmpty &&
+      plan.name.toUpperCase().startsWith('${prefix.toUpperCase()} ')) {
+    final rest = plan.name.substring(prefix.length).trim();
+    if (rest.isNotEmpty) return rest;
+  }
+  return plan.name;
+}
+
 class _PlanCard extends StatelessWidget {
   final SubscriptionPlan plan;
   final bool selected;
+
+  /// The user has this exact plan → shows a "Subscribed" tag on the card.
+  final bool subscribed;
   final VoidCallback onTap;
   const _PlanCard({
     required this.plan,
     required this.selected,
     required this.onTap,
+    this.subscribed = false,
   });
 
   Color get _accent => switch (plan.months) {
@@ -249,13 +324,17 @@ class _PlanCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = _accent;
 
-    // Pastel tint in light mode, deeper tint in dark mode.
-    final fill = Color.alphaBlend(
-      accent.withValues(alpha: isDark ? 0.24 : 0.12),
-      palette.surface,
-    );
+    // Light mode: soft pastel tint. Dark mode: a plain card with a thin
+    // border – the colour is only used for small accents (dot, icon, code,
+    // selected outline), so it stays clean on the dark page.
+    final fill = isDark
+        ? palette.surface
+        : Color.alphaBlend(accent.withValues(alpha: 0.12), palette.surface);
     final accentText =
     isDark ? Color.lerp(accent, AppColors.white, 0.6)! : accent;
+    final subText = isDark
+        ? Color.lerp(palette.textSecondary, palette.textPrimary, 0.4)!
+        : palette.textSecondary;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -266,8 +345,10 @@ class _PlanCard extends StatelessWidget {
           color: fill,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? accentText : Colors.transparent,
-            width: 2,
+            color: selected
+                ? accentText
+                : (isDark ? palette.border : Colors.transparent),
+            width: isDark ? 1.5 : 2,
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -286,7 +367,10 @@ class _PlanCard extends StatelessWidget {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: palette.surface,
+                          // Dark mode: soft accent tile so the icon stands out.
+                          color: isDark
+                              ? accent.withValues(alpha: 0.18)
+                              : palette.surface,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
@@ -304,14 +388,32 @@ class _PlanCard extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                plan.name,
-                                style: appTs(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  role: AppTextRole.heading,
-                                  color: palette.textPrimary,
-                                ),
+                              Row(
+                                children: [
+                                  // Dark mode: a dot carries the plan colour.
+                                  if (isDark) ...[
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        color: accentText,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 7),
+                                  ],
+                                  Flexible(
+                                    child: Text(
+                                      _planTitle(plan),
+                                      style: appTs(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                        role: AppTextRole.heading,
+                                        color: palette.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 2),
                               Text(
@@ -320,7 +422,7 @@ class _PlanCard extends StatelessWidget {
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w400,
                                   role: AppTextRole.body,
-                                  color: palette.textSecondary,
+                                  color: subText,
                                 ),
                               ),
                             ],
@@ -336,7 +438,12 @@ class _PlanCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(
-                        child: plan.code == null
+                        child: subscribed
+                            ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: _SubscribedTag(),
+                        )
+                            : plan.code == null
                             ? const SizedBox.shrink()
                             : Text(
                           'Code: ${plan.code}',
@@ -358,7 +465,7 @@ class _PlanCard extends StatelessWidget {
                             fontSize: 13,
                             fontWeight: FontWeight.w400,
                             role: AppTextRole.body,
-                            color: palette.textSecondary,
+                            color: subText,
                             decoration: TextDecoration.lineThrough,
                             decorationColor: palette.bearish,
                           ),
@@ -406,6 +513,36 @@ class _PlanCard extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SubscribedTag extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: palette.bullish.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.check_circle_rounded, size: 14, color: palette.bullishText),
+          const SizedBox(width: 4),
+          Text(
+            'Subscribed',
+            style: appTs(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              role: AppTextRole.body,
+              color: palette.bullishText,
+            ),
+          ),
+        ],
       ),
     );
   }
