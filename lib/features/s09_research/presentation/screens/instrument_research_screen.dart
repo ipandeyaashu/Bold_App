@@ -179,6 +179,9 @@ class _ResearchBody extends ConsumerWidget {
           _CallList(
             calls: liveCalls,
             emptyText: 'No live calls right now.',
+            emptyHint: 'New recommendations will show up here as soon as '
+                'they are published.',
+            emptyIcon: Icons.show_chart_rounded,
           ),
           const SizedBox(height: 32),
         ],
@@ -193,6 +196,8 @@ class _ResearchBody extends ConsumerWidget {
           data: (calls) => _CallList(
             calls: calls,
             emptyText: 'No exited calls yet.',
+            emptyHint: 'Calls that have been closed will show up here.',
+            emptyIcon: Icons.history_rounded,
           ),
           loading: () => const _Loading(),
           error: (e, _) => _ErrorView(
@@ -225,24 +230,26 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// Expandable call cards (live or exited), or [emptyText] when there are none.
+/// Expandable call cards (live or exited), or an empty-state card
+/// ([emptyText] + [emptyHint]) when there are none.
 class _CallList extends ConsumerWidget {
   final List<ResearchCall> calls;
   final String emptyText;
-  const _CallList({required this.calls, required this.emptyText});
+  final String? emptyHint;
+  final IconData emptyIcon;
+  const _CallList({
+    required this.calls,
+    required this.emptyText,
+    this.emptyHint,
+    this.emptyIcon = Icons.inbox_outlined,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (calls.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20.5, vertical: 8),
-        child: context.reusableText(
-          text: emptyText,
-          role: AppTextRole.body,
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-          color: context.palette.textSecondary,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 17),
+        child: _EmptyCard(icon: emptyIcon, title: emptyText, hint: emptyHint),
       );
     }
     final expanded = ref.watch(expandedCallsProvider);
@@ -258,6 +265,64 @@ class _CallList extends ConsumerWidget {
               expanded: expanded.contains(calls[i].id),
               onToggle: () =>
                   ref.read(expandedCallsProvider.notifier).toggle(calls[i].id),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Empty state shown as a card (same look as the call cards) instead of
+/// plain text.
+class _EmptyCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? hint;
+  const _EmptyCard({required this.icon, required this.title, this.hint});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border, width: 1.2),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: palette.textPrimary.withValues(alpha: 0.08),
+            ),
+            child: Icon(icon, size: 22, color: palette.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          context.reusableText(
+            text: title,
+            role: AppTextRole.body,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: palette.textPrimary,
+            textAlign: TextAlign.center,
+          ),
+          if (hint != null) ...[
+            const SizedBox(height: 4),
+            context.reusableText(
+              text: hint!,
+              role: AppTextRole.body,
+              fontSize: 13,
+              fontWeight: FontWeight.w400,
+              height: 1.4,
+              color: palette.textSecondary,
+              textAlign: TextAlign.center,
             ),
           ],
         ],

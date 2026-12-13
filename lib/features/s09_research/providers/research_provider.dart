@@ -121,9 +121,10 @@ const _liveRefresh = Duration(seconds: 30);
 
 /// Live calls for the selected category and tab.
 ///
-///  • Locked: the user is not subscribed (see subscriptionProvider), or the API
-///    answers 402/403 → "Subscribe to unlock". Subscribing rebuilds this and
-///    the live calls load.
+///  • Locked: the user has no active plan for THIS category (Equity, F&O or
+///    Commodities – see activeSegmentsProvider), or the API answers 402/403
+///    → "Subscribe to unlock". Subscribing rebuilds this and the live calls
+///    load. An Equity plan does not unlock F&O or Commodities.
 ///  • Prices reload every [_liveRefresh] without a loading flash; if one
 ///    reload fails the last prices stay on screen.
 ///  • Reloading pauses while the app is in the background and runs again as
@@ -140,25 +141,28 @@ class LiveCallsNotifier extends AsyncNotifier<LiveCalls>
     final category = ref.watch(selectedCategoryProvider);
     final segment = ref.watch(selectedSegmentProvider);
     // Rebuilds (and so loads the live calls) when the user subscribes.
-    final subscription = ref.watch(subscriptionProvider);
+    final owned = ref.watch(activeSegmentsProvider);
     final generation = ++_generation;
     ref.onDispose(_stop);
     if (category == null) return const LiveCalls([]);
 
-    // Not subscribed → locked, and no live calls are requested at all.
-    // If the status can't be read, the API decides (402/403 → locked).
-    bool subscribed;
-    if (subscription.isLoading && !subscription.hasValue) {
+    // No active plan for this category → locked, and no live calls are
+    // requested at all. If the status can't be read, the API decides
+    // (402/403 → locked).
+    Set<String>? segments;
+    if (owned.isLoading && !owned.hasValue) {
       try {
-        subscribed = await ref.read(subscriptionProvider.future);
+        segments = await ref.read(activeSegmentsProvider.future);
       } catch (_) {
-        subscribed = true;
+        segments = null;
       }
       if (generation != _generation) return const LiveCalls([]);
     } else {
-      subscribed = subscription.hasValue ? subscription.value! : true;
+      segments = owned.hasValue ? owned.value : null;
     }
-    if (!subscribed) return const LiveCalls.locked();
+    if (segments != null && !segments.contains(category.planSegment)) {
+      return const LiveCalls.locked();
+    }
 
     WidgetsBinding.instance.addObserver(this);
     final LiveCalls result;
