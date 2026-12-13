@@ -31,6 +31,14 @@ enum ResearchCategory {
   const ResearchCategory(this.label, this.description, this.tagline,
       this.endpoint, this.segments);
 
+  /// Value of the `segment` filter of GET /subscriptions/plans, so the plans
+  /// screen only lists plans for this category.
+  String get planSegment => switch (this) {
+    ResearchCategory.equity => 'EQUITY',
+    ResearchCategory.fno => 'FO',
+    ResearchCategory.commodities => 'COMMODITY',
+  };
+
   /// Value of the `instrument_type` filter for the Options / Futures tab.
   /// TODO: confirm the exact values with the backend (only OPTIDX, OPTSTK
   /// and FUTIDX appear in the API docs).

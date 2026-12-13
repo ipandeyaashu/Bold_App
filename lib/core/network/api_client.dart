@@ -30,6 +30,16 @@ class ApiClient {
       }) =>
       _send('GET', url, headers: headers);
 
+  /// GET for endpoints that answer with a JSON array (e.g. subscription plans).
+  /// [getJson] would drop an array, so lists use this.
+  Future<List<dynamic>> getJsonList(
+      String url, {
+        Map<String, String>? headers,
+      }) async {
+    final decoded = await _request('GET', url, headers: headers);
+    return decoded is List ? decoded : <dynamic>[];
+  }
+
   Future<Map<String, dynamic>> postJson(
       String url,
       Map<String, dynamic> body, {
@@ -59,6 +69,17 @@ class ApiClient {
         Map<String, dynamic>? body,
         Map<String, String>? headers,
       }) async {
+    final decoded = await _request(method, url, body: body, headers: headers);
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+  }
+
+  /// Does the request and returns the decoded JSON as it is (object or array).
+  Future<dynamic> _request(
+      String method,
+      String url, {
+        Map<String, dynamic>? body,
+        Map<String, String>? headers,
+      }) async {
     // NOTE: the body is never logged (it can hold passwords / personal data).
     AppLogger.i('API → $method $url');
     try {
@@ -67,7 +88,7 @@ class ApiClient {
 
       if (res.statusCode >= 200 && res.statusCode < 300) {
         AppLogger.success('API ← ${res.statusCode} $method $url');
-        return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+        return decoded;
       }
       final message = _extractError(decoded, res.statusCode);
       AppLogger.e('API ← ${res.statusCode} $method $url — $message');

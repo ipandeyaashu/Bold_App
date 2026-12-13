@@ -1,40 +1,55 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/providers/shared_prefs_provider.dart';
+import '../../../core/network/api_client.dart';
 import '../../../model/subscription/subscription_plan.dart';
 import '../../../repository/subscription/subscription_repository.dart';
-import '../../../repository/user/user_repository.dart';
 
-/// Plans shown on the subscription screen.
-final subscriptionPlansProvider =
-FutureProvider.autoDispose<List<SubscriptionPlan>>(
-      (ref) => ref.watch(subscriptionRepositoryProvider).fetchPlans(),
+/// Plans shown on the subscription screen (GET /subscriptions/plans).
+///
+/// The argument is the segment to list: 'EQUITY', 'FO' or 'COMMODITY'.
+/// null lists every segment (e.g. when opened from the drawer).
+final subscriptionPlansProvider = FutureProvider.autoDispose
+    .family<List<SubscriptionPlan>, String?>(
+      (ref, segment) =>
+      ref.watch(subscriptionRepositoryProvider).fetchPlans(segment: segment),
 );
 
-/// Whether the signed-in user has an active subscription.
+/// Segments the user has an active plan for, e.g. {'EQUITY'}.
+/// The plans screen uses it so "You are subscribed" shows only for a segment
+/// the user really has, not for every segment.
+final activeSegmentsProvider = FutureProvider.autoDispose<Set<String>>(
+      (ref) => ref.watch(subscriptionRepositoryProvider).activeSegments(),
+);
+
+/// Whether the signed-in user has an active subscription (any segment).
 ///
-///  • The server's answer (GET /users/me) wins when it gives one.
-///  • Otherwise the app's own record (saved after a successful purchase) is used.
-///  • Not subscribed is the default.
+/// Always the server's answer: GET /subscriptions/me, true when any item is
+/// `active` and not past `expires_at`.
 ///
 /// Research watches this: when it turns true the live calls load by themselves.
 class SubscriptionNotifier extends AsyncNotifier<bool> {
-  static String _key(String userId) => 'subscription_active_$userId';
-
   @override
-  Future<bool> build() async {
-    final me = await ref.read(userRepositoryProvider).fetchMe();
-    final remote = me.isSubscribed;
-    if (remote != null) return remote;
-    return ref.read(sharedPreferencesProvider).getBool(_key(me.id)) ?? false;
-  }
+  Future<bool> build() =>
+      ref.read(subscriptionRepositoryProvider).hasActiveSubscription();
 
-  /// Pays for [plan]; on success the state turns true.
-  /// Throws [ApiException] when the payment fails (state stays as it was).
+  /// Starts checkout for [plan], then re-reads /subscriptions/me.
+  /// The state turns true only when the server really shows it active.
+  /// Throws [ApiException] on failure (state stays as it was).
   Future<void> subscribe(SubscriptionPlan plan) async {
-    final me = await ref.read(userRepositoryProvider).fetchMe();
-    await ref.read(subscriptionRepositoryProvider).purchase(plan);
-    await ref.read(sharedPreferencesProvider).setBool(_key(me.id), true);
-    if (ref.mounted) state = const AsyncData(true);
+    final repo = ref.read(subscriptionRepositoryProvider);
+    await repo.checkout(plan.id);
+
+    // The plan just bought must be active – another segment being active
+    // does not count.
+    final segments = await repo.activeSegments();
+    if (!ref.mounted) return;
+    if (!segments.contains(plan.segmentCode.toUpperCase())) {
+      // Production: payment not confirmed yet (or the gateway step is pending).
+      throw const ApiException(
+        'Payment is pending. Your plan activates once the payment is confirmed.',
+      );
+    }
+    state = const AsyncData(true);
+    ref.invalidate(activeSegmentsProvider);
   }
 }
 

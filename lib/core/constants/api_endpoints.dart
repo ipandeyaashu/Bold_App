@@ -22,6 +22,11 @@ class ApiEndpoints {
   static const String instrumentsFo = '$authBaseUrl/api/v1/instruments/fo';
   static const String instrumentsCommodities = '$authBaseUrl/api/v1/instruments/commodities';
 
+  // Subscriptions – same host as auth
+  static const String subscriptionPlans = '$authBaseUrl/api/v1/subscriptions/plans';
+  static const String subscriptionCheckout = '$authBaseUrl/api/v1/subscriptions/checkout';
+  static const String subscriptionMe = '$authBaseUrl/api/v1/subscriptions/me';
+
   // Current user (profile) – same host as auth
   static const String userMe = '$authBaseUrl/api/v1/users/me';
   static const String userProfile = '$authBaseUrl/api/v1/users/me/profile';

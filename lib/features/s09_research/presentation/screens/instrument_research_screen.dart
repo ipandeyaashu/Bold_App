@@ -156,13 +156,13 @@ class _ResearchBody extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: _LockedRecommendationCard(
               segment: title,
-              onTap: () => _openPlans(context),
+              onTap: () => _openPlans(context, category),
             ),
           ),
           const SizedBox(height: 25),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _SubscribeButton(onTap: () => _openPlans(context)),
+            child: _SubscribeButton(onTap: () => _openPlans(context, category)),
           ),
           const SizedBox(height: 46),
         ],
@@ -462,8 +462,10 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
 // Locked recommendation card + subscribe button
 // -----------------------------------------------------------------------------
 
-void _openPlans(BuildContext context) =>
-    Navigator.pushNamed(context, '/subscription');
+/// Opens the plans screen for [category] only (Equity / F&O / Commodities).
+void _openPlans(BuildContext context, ResearchCategory category) =>
+    Navigator.pushNamed(context, '/subscription',
+        arguments: category.planSegment);
 
 class _LockedRecommendationCard extends StatelessWidget {
   final String segment;

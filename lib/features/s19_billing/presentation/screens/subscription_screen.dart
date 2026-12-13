@@ -68,10 +68,18 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final plansAsync = ref.watch(subscriptionPlansProvider);
-    final subscribed = ref.watch(subscriptionProvider).value ?? false;
+    // Segment sent by the opener (Research passes the open category);
+    // null (e.g. from the drawer) lists every segment.
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final segment = args is String ? args : null;
+    final plansAsync = ref.watch(subscriptionPlansProvider(segment));
+    final activeSegments =
+        ref.watch(activeSegmentsProvider).value ?? const <String>{};
     final plans = plansAsync.value ?? const <SubscriptionPlan>[];
     final selected = _selected(plans);
+    // Subscribed to THIS plan's segment (an Equity plan must not block F&O).
+    final subscribed = selected != null &&
+        activeSegments.contains(selected.segmentCode.toUpperCase());
     final basic = plans.where((p) => !p.isCombo).toList();
     final combos = plans.where((p) => p.isCombo).toList();
 
@@ -101,9 +109,15 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                       error: (e, _) => _PlansError(
                         message: e.toString(),
                         onRetry: () =>
-                            ref.invalidate(subscriptionPlansProvider),
+                            ref.invalidate(subscriptionPlansProvider(segment)),
                       ),
-                      data: (_) => Column(
+                      data: (_) => plans.isEmpty
+                          ? _PlansError(
+                        message: 'No plans are available right now.',
+                        onRetry: () =>
+                            ref.invalidate(subscriptionPlansProvider(segment)),
+                      )
+                          : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (basic.isNotEmpty) ...[
@@ -313,7 +327,8 @@ class _PlanCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      _DiscountBadge(percent: plan.discountPercent),
+                      if (plan.discountPercent > 0)
+                        _DiscountBadge(percent: plan.discountPercent),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -321,7 +336,9 @@ class _PlanCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(
-                        child: Text(
+                        child: plan.code == null
+                            ? const SizedBox.shrink()
+                            : Text(
                           'Code: ${plan.code}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -333,18 +350,21 @@ class _PlanCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Text(
-                        '₹${plan.listPrice}',
-                        style: appTs(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w400,
-                          role: AppTextRole.body,
-                          color: palette.textSecondary,
-                          decoration: TextDecoration.lineThrough,
-                          decorationColor: palette.bearish,
+                      // Struck-through price only when there is a discount.
+                      if (plan.listPrice > plan.price) ...[
+                        Text(
+                          '₹${plan.listPrice}',
+                          style: appTs(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                            role: AppTextRole.body,
+                            color: palette.textSecondary,
+                            decoration: TextDecoration.lineThrough,
+                            decorationColor: palette.bearish,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
+                        const SizedBox(width: 6),
+                      ],
                       Text(
                         '₹${plan.price}',
                         style: appTs(
@@ -508,35 +528,39 @@ class _CheckoutBar extends StatelessWidget {
                   color: palette.textPrimary,
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                money(plan.listPrice),
-                style: appTs(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w400,
-                  role: AppTextRole.body,
-                  color: palette.textSecondary,
-                  decoration: TextDecoration.lineThrough,
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: palette.bullish.withValues(alpha: isDark ? 0.16 : 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Save ${money(plan.savings)}',
+              if (plan.listPrice > plan.price) ...[
+                const SizedBox(width: 8),
+                Text(
+                  money(plan.listPrice),
                   style: appTs(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
                     role: AppTextRole.body,
-                    color: palette.bullishText,
+                    color: palette.textSecondary,
+                    decoration: TextDecoration.lineThrough,
                   ),
                 ),
-              ),
+              ],
+              const Spacer(),
+              if (plan.savings > 0)
+                Container(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: palette.bullish
+                        .withValues(alpha: isDark ? 0.16 : 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Save ${money(plan.savings)}',
+                    style: appTs(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      role: AppTextRole.body,
+                      color: palette.bullishText,
+                    ),
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 12),
