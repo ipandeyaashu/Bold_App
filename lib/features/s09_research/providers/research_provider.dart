@@ -6,6 +6,7 @@ import '../../../core/network/api_client.dart';
 import '../../../helper/logger/app_logger.dart';
 import '../../../model/research/research_call.dart';
 import '../../../repository/research/research_repository.dart';
+import '../../s19_billing/providers/subscription_provider.dart';
 
 /// The three cards shown first on the Research tab.
 enum ResearchCategory {
@@ -112,8 +113,9 @@ const _liveRefresh = Duration(seconds: 30);
 
 /// Live calls for the selected category and tab.
 ///
-///  • Locked: the API answers 403 when the user is not subscribed
-///    (assumption – confirm with the backend) → "Subscribe to unlock".
+///  • Locked: the user is not subscribed (see subscriptionProvider), or the API
+///    answers 402/403 → "Subscribe to unlock". Subscribing rebuilds this and
+///    the live calls load.
 ///  • Prices reload every [_liveRefresh] without a loading flash; if one
 ///    reload fails the last prices stay on screen.
 ///  • Reloading pauses while the app is in the background and runs again as
@@ -129,9 +131,26 @@ class LiveCallsNotifier extends AsyncNotifier<LiveCalls>
   Future<LiveCalls> build() async {
     final category = ref.watch(selectedCategoryProvider);
     final segment = ref.watch(selectedSegmentProvider);
+    // Rebuilds (and so loads the live calls) when the user subscribes.
+    final subscription = ref.watch(subscriptionProvider);
     final generation = ++_generation;
     ref.onDispose(_stop);
     if (category == null) return const LiveCalls([]);
+
+    // Not subscribed → locked, and no live calls are requested at all.
+    // If the status can't be read, the API decides (402/403 → locked).
+    bool subscribed;
+    if (subscription.isLoading && !subscription.hasValue) {
+      try {
+        subscribed = await ref.read(subscriptionProvider.future);
+      } catch (_) {
+        subscribed = true;
+      }
+      if (generation != _generation) return const LiveCalls([]);
+    } else {
+      subscribed = subscription.hasValue ? subscription.value! : true;
+    }
+    if (!subscribed) return const LiveCalls.locked();
 
     WidgetsBinding.instance.addObserver(this);
     final LiveCalls result;
@@ -195,11 +214,13 @@ class LiveCallsNotifier extends AsyncNotifier<LiveCalls>
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
-    if (lifecycle == AppLifecycleState.paused) {
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // `state` is the lifecycle here (name fixed by WidgetsBindingObserver);
+    // the notifier's own AsyncValue is this.state.
+    if (state == AppLifecycleState.paused) {
       _timer?.cancel(); // background: stop reloading
-    } else if (lifecycle == AppLifecycleState.resumed) {
-      if (state.value?.locked ?? false) return;
+    } else if (state == AppLifecycleState.resumed) {
+      if (this.state.value?.locked ?? false) return;
       _refresh(_generation);
       _startTimer(_generation);
     }

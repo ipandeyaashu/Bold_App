@@ -149,16 +149,20 @@ class _ResearchBody extends ConsumerWidget {
       children: [
         // Not subscribed: lock card + subscribe button.
         if (locked) ...[
+          // Both the card and the button open the plans screen. Once the user
+          // subscribes, liveCallsProvider reloads and the live calls replace
+          // this block.
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _LockedRecommendationCard(segment: title),
+            child: _LockedRecommendationCard(
+              segment: title,
+              onTap: () => _openPlans(context),
+            ),
           ),
           const SizedBox(height: 25),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _SubscribeButton(
-              onTap: () => Navigator.pushNamed(context, '/subscription'),
-            ),
+            child: _SubscribeButton(onTap: () => _openPlans(context)),
           ),
           const SizedBox(height: 46),
         ],
@@ -458,12 +462,24 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
 // Locked recommendation card + subscribe button
 // -----------------------------------------------------------------------------
 
+void _openPlans(BuildContext context) =>
+    Navigator.pushNamed(context, '/subscription');
+
 class _LockedRecommendationCard extends StatelessWidget {
   final String segment;
-  const _LockedRecommendationCard({required this.segment});
+  final VoidCallback onTap;
+  const _LockedRecommendationCard({required this.segment, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: _card(context),
+    );
+  }
+
+  Widget _card(BuildContext context) {
     return GradientBorderCard(
       borderWidth: 8,
       outerRadius: 26,

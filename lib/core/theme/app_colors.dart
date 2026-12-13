@@ -97,6 +97,14 @@ class AppColors {
     0.00, 0.15, 0.22, 0.27, 0.36, 0.40, 0.50, 0.625, 0.75, 0.81, 0.89, 1.00,
   ];
 
+  // ── Subscription plans (S19) ──────────────────────────────────────────────
+  // Accents of the plan cards; tints are blended over the theme surface.
+  static const Color planTeal = Color(0xFF0F766E);        // Monthly
+  static const Color planBlue = Color(0xFF1D5FA8);        // Quarterly
+  static const Color planBrown = Color(0xFF8A4B0F);       // Yearly
+  static const Color planBestSelling = Color(0xFF9B2C2C); // "Best Selling" tab
+  static const Color planSegment = Color(0xFF7C5CD6);     // "FnO" chip
+
   // ── System chrome ─────────────────────────────────────────────────────────
   static const Color systemNavigationBar = surface; // was Color(0xFF121923) in main.dart
 

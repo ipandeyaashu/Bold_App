@@ -11,6 +11,10 @@ class UserProfile {
   final bool isVerified;
   final UserPreferences preferences;
 
+  /// Whether the user has an active subscription, as reported by the server.
+  /// null → the API does not say (the app then uses its own record).
+  final bool? isSubscribed;
+
   const UserProfile({
     required this.id,
     required this.fullName,
@@ -22,7 +26,27 @@ class UserProfile {
     this.isActive = true,
     this.isVerified = false,
     this.preferences = const UserPreferences(),
+    this.isSubscribed,
   });
+
+  /// Reads the subscription state from whichever shape the API uses.
+  /// TODO: keep only the shape the backend really sends.
+  ///   • `is_subscribed: true`
+  ///   • `subscription: { is_active: true }` / `{ status: "active" }`
+  static bool? _subscribed(Map<String, dynamic> json) {
+    final flag = json['is_subscribed'] ??
+        json['subscribed'] ??
+        json['has_active_subscription'];
+    if (flag is bool) return flag;
+    final sub = json['subscription'];
+    if (sub is Map) {
+      final active = sub['is_active'] ?? sub['active'];
+      if (active is bool) return active;
+      final status = sub['status'];
+      if (status is String) return status.toLowerCase() == 'active';
+    }
+    return null;
+  }
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     final email = json['email'] as String?;
@@ -43,6 +67,7 @@ class UserProfile {
       preferences: prefs is Map<String, dynamic>
           ? UserPreferences.fromJson(prefs)
           : const UserPreferences(),
+      isSubscribed: _subscribed(json),
     );
   }
 
