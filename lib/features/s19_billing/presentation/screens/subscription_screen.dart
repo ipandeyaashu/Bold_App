@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_system_ui.dart';
@@ -13,14 +12,6 @@ import '../../../../model/subscription/subscription_plan.dart';
 import '../../../../model/subscription/user_subscription.dart';
 import '../../providers/subscription_provider.dart';
 
-/// S19 — Subscription plans.
-///
-/// Opened from Research ("Subscribe to unlock" / the lock card) and from the
-/// drawer. A successful purchase closes the screen; Research then shows the
-/// live calls because subscriptionProvider turns true.
-///
-/// Uses the same gradient [CurvedHeader] as Research. Everything follows the
-/// app theme through [AppPalette] (light and dark).
 class SubscriptionScreen extends ConsumerStatefulWidget {
   const SubscriptionScreen({super.key});
 
@@ -33,9 +24,6 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
 
   String? _selectedId;
   bool _paying = false;
-
-  static final NumberFormat _inr = NumberFormat.decimalPattern('en_IN');
-  static String _money(int v) => '₹${_inr.format(v)}';
 
   /// The plan the user tapped, or null – nothing is preselected, and the
   /// "Total Payable" bar only appears once a plan is chosen.
@@ -214,7 +202,6 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   ? const SizedBox(width: double.infinity)
                   : _CheckoutBar(
                 plan: selected,
-                money: _money,
                 paying: _paying,
                 subscribed: subscribed,
                 onSubscribe: () => _subscribe(selected),
@@ -235,15 +222,13 @@ class _SectionHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: Text(
-        text,
-        style: appTs(
+      child: context.reusableText(
+          text: text,
           fontSize: 17,
           fontWeight: FontWeight.w700,
           role: AppTextRole.heading,
           color: context.palette.textPrimary,
         ),
-      ),
     );
   }
 }
@@ -262,16 +247,15 @@ class _PlansError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: appTs(
+            context.reusableText(
+                text:  message,
+                textAlign: TextAlign.center,
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
                 role: AppTextRole.body,
                 color: palette.textSecondary,
               ),
-            ),
+
             const SizedBox(height: 8),
             TextButton(onPressed: onRetry, child: const Text('Try again')),
           ],
@@ -403,27 +387,15 @@ class _PlanCard extends StatelessWidget {
                                     const SizedBox(width: 7),
                                   ],
                                   Flexible(
-                                    child: Text(
-                                      _planTitle(plan),
-                                      style: appTs(
+                                    child: context.reusableText(
+                                      text: _planTitle(plan),
                                         fontSize: 16,
                                         fontWeight: FontWeight.w600,
                                         role: AppTextRole.heading,
                                         color: palette.textPrimary,
-                                      ),
                                     ),
                                   ),
                                 ],
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '₹${plan.perMonth}/month',
-                                style: appTs(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w400,
-                                  role: AppTextRole.body,
-                                  color: subText,
-                                ),
                               ),
                             ],
                           ),
@@ -445,23 +417,21 @@ class _PlanCard extends StatelessWidget {
                         )
                             : plan.code == null
                             ? const SizedBox.shrink()
-                            : Text(
-                          'Code: ${plan.code}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: appTs(
+                            : context.reusableText(
+                            text: 'Code: ${plan.code}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             role: AppTextRole.body,
                             color: accentText,
                           ),
                         ),
-                      ),
+
                       // Struck-through price only when there is a discount.
-                      if (plan.listPrice > plan.price) ...[
-                        Text(
-                          '₹${plan.listPrice}',
-                          style: appTs(
+                      if (plan.hasDiscount) ...[
+                        context.reusableText(
+                            text: '₹${plan.listPriceText}',
                             fontSize: 13,
                             fontWeight: FontWeight.w400,
                             role: AppTextRole.body,
@@ -469,18 +439,16 @@ class _PlanCard extends StatelessWidget {
                             decoration: TextDecoration.lineThrough,
                             decorationColor: palette.bearish,
                           ),
-                        ),
+
                         const SizedBox(width: 6),
                       ],
-                      Text(
-                        '₹${plan.price}',
-                        style: appTs(
+                      context.reusableText(
+                        text: '₹${plan.priceText}',
                           fontSize: 24,
                           fontWeight: FontWeight.w600,
                           role: AppTextRole.heading,
                           color: palette.textPrimary,
                           height: 1.0,
-                        ),
                       ),
                     ],
                   ),
@@ -500,14 +468,12 @@ class _PlanCard extends StatelessWidget {
                       bottomRight: Radius.circular(10),
                     ),
                   ),
-                  child: Text(
-                    'Best Selling',
-                    style: appTs(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      role: AppTextRole.body,
-                      color: AppColors.white,
-                    ),
+                  child: context.reusableText(
+                    text: 'Best Selling',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    role: AppTextRole.body,
+                    color: AppColors.white,
                   ),
                 ),
               ),
@@ -533,14 +499,12 @@ class _SubscribedTag extends StatelessWidget {
         children: [
           Icon(Icons.check_circle_rounded, size: 14, color: palette.bullishText),
           const SizedBox(width: 4),
-          Text(
-            'Subscribed',
-            style: appTs(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              role: AppTextRole.body,
-              color: palette.bullishText,
-            ),
+          context.reusableText(
+            text: 'Subscribed',
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            role: AppTextRole.body,
+            color: palette.bullishText,
           ),
         ],
       ),
@@ -560,14 +524,12 @@ class _DiscountBadge extends StatelessWidget {
         color: AppColors.profitGreen,
         borderRadius: BorderRadius.circular(7),
       ),
-      child: Text(
-        '$percent% OFF',
-        style: appTs(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
-          role: AppTextRole.body,
-          color: AppColors.white,
-        ),
+      child: context.reusableText(
+        text: '$percent% OFF',
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        role: AppTextRole.body,
+        color: AppColors.white,
       ),
     );
   }
@@ -579,14 +541,12 @@ class _DiscountBadge extends StatelessWidget {
 
 class _CheckoutBar extends StatelessWidget {
   final SubscriptionPlan plan;
-  final String Function(int) money;
   final bool paying;
   final bool subscribed;
   final VoidCallback onSubscribe;
 
   const _CheckoutBar({
     required this.plan,
-    required this.money,
     required this.paying,
     required this.subscribed,
     required this.onSubscribe,
@@ -623,15 +583,14 @@ class _CheckoutBar extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                'Total Payable',
-                style: appTs(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w400,
-                  role: AppTextRole.body,
+              context.reusableText(
+                text: 'Total Payable',
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
+                role: AppTextRole.body,
                   color: palette.textPrimary,
                 ),
-              ),
+
               const Spacer(),
               Container(
                 padding:
@@ -640,14 +599,12 @@ class _CheckoutBar extends StatelessWidget {
                   border: Border.all(color: segmentColor),
                   borderRadius: BorderRadius.circular(7),
                 ),
-                child: Text(
-                  plan.segment,
-                  style: appTs(
+                child: context.reusableText(
+                    text:  plan.segment,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     role: AppTextRole.body,
                     color: segmentColor,
-                  ),
                 ),
               ),
             ],
@@ -656,48 +613,25 @@ class _CheckoutBar extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                money(plan.price),
-                style: appTs(
+              context.reusableText(
+                  text: '₹${plan.priceText}',
                   fontSize: 26,
                   fontWeight: FontWeight.w700,
                   role: AppTextRole.heading,
                   color: palette.textPrimary,
-                ),
               ),
-              if (plan.listPrice > plan.price) ...[
+              if (plan.hasDiscount) ...[
                 const SizedBox(width: 8),
-                Text(
-                  money(plan.listPrice),
-                  style: appTs(
+                context.reusableText(
+                    text:  '₹${plan.listPriceText}',
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
                     role: AppTextRole.body,
                     color: palette.textSecondary,
                     decoration: TextDecoration.lineThrough,
-                  ),
                 ),
               ],
               const Spacer(),
-              if (plan.savings > 0)
-                Container(
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: palette.bullish
-                        .withValues(alpha: isDark ? 0.16 : 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'Save ${money(plan.savings)}',
-                    style: appTs(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      role: AppTextRole.body,
-                      color: palette.bullishText,
-                    ),
-                  ),
-                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -722,14 +656,12 @@ class _CheckoutBar extends StatelessWidget {
                       color: onButton,
                     ),
                   )
-                      : Text(
-                    subscribed ? 'You are subscribed' : 'Subscribe Now',
-                    style: appTs(
-                      fontSize: 15.5,
+                      : context.reusableText(
+                      text:  subscribed ? 'You are subscribed' : 'Subscribe Now',
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                       role: AppTextRole.heading,
                       color: onButton,
-                    ),
                   ),
                 ),
               ),

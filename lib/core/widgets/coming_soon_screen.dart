@@ -23,8 +23,13 @@ class ComingSoonScreen extends StatelessWidget {
         drawer: const AppDrawer(),
         body: Column(
           children: [
-            // Same curved gradient header as the Research tab
-            CurvedHeader(title: label, subtitle: 'Coming soon'),
+            CurvedHeader(
+              title: label,
+              subtitle: 'Coming soon',
+              onBack: Navigator.of(context).canPop()
+                  ? () => Navigator.of(context).pop()
+                  : null,
+            ),
             Expanded(
               child: Center(
                 child: SingleChildScrollView(

@@ -1,46 +1,28 @@
-/// One purchasable subscription plan (S19).
-///
-/// Response item of GET /api/v1/subscriptions/plans:
-/// ```
-/// {
-///   "id": "uuid", "segment": "FO", "plan_type": "basic" | "combo",
-///   "billing_period": "monthly", "name": "Monthly", "duration_days": 30,
-///   "list_price": "3500.00", "price": "1750.00", "discount_percent": 50,
-///   "currency": "INR", "coupon_code": "DISCOUNT50",
-///   "is_best_selling": false, "description": "...", "is_active": true
-/// }
-/// ```
-/// Prices arrive as strings and are kept as whole rupees here.
 class SubscriptionPlan {
-  /// Plan UUID – this is what POST /subscriptions/checkout expects.
   final String id;
 
-  /// "Monthly", "Quarterly", "Yearly" …
   final String name;
 
-  /// Raw segment from the API: EQUITY, FO or COMMODITY.
   final String segmentCode;
 
-  /// "basic" or "combo".
   final String planType;
 
-  /// "monthly", "quarterly", "yearly" …
   final String billingPeriod;
 
   final int durationDays;
 
-  /// Struck-through price. Equals [price] when the API sends none.
   final int listPrice;
 
-  /// What the user pays.
   final int price;
 
-  /// Percent off as sent by the backend; calculated only when it is missing.
+  final String priceText;
+
+  final String listPriceText;
+
   final int discountPercent;
 
   final String currency;
 
-  /// Coupon code shown on the card. null → the label is hidden.
   final String? code;
 
   final bool bestSelling;
@@ -56,6 +38,8 @@ class SubscriptionPlan {
     required this.durationDays,
     required this.listPrice,
     required this.price,
+    required this.priceText,
+    required this.listPriceText,
     required this.discountPercent,
     required this.currency,
     this.code,
@@ -64,10 +48,8 @@ class SubscriptionPlan {
     this.isActive = true,
   });
 
-  /// Combo plans are listed under "Combo Yearly plans".
   bool get isCombo => planType == 'combo';
 
-  /// Chip in the bottom bar: FO → "FnO", EQUITY → "Equity" …
   String get segment => switch (segmentCode.toUpperCase()) {
     'FO' => 'FnO',
     'EQUITY' => 'Equity',
@@ -75,7 +57,6 @@ class SubscriptionPlan {
     final other => other,
   };
 
-  /// Length of the plan in months (used for the "₹/month" line).
   int get months {
     if (durationDays > 0) {
       final m = (durationDays / 30).round();
@@ -89,9 +70,12 @@ class SubscriptionPlan {
     };
   }
 
-  int get savings => (listPrice - price).clamp(0, listPrice);
-
-  int get perMonth => months <= 0 ? price : (price / months).round();
+  bool get hasDiscount {
+    final list = double.tryParse(listPriceText);
+    final now = double.tryParse(priceText);
+    if (list == null || now == null) return false;
+    return list > now;
+  }
 
   factory SubscriptionPlan.fromJson(Map<String, dynamic> json) {
     final id = json['id']?.toString() ?? '';
@@ -100,6 +84,8 @@ class SubscriptionPlan {
       throw const FormatException('plan id/name missing');
     }
 
+    final priceText = _text(json['price']);
+    final rawListText = _text(json['list_price']);
     final price = _toInt(json['price']) ?? 0;
     final rawList = _toInt(json['list_price']);
     final listPrice = (rawList == null || rawList < price) ? price : rawList;
@@ -122,6 +108,8 @@ class SubscriptionPlan {
       durationDays: _toInt(json['duration_days']) ?? 0,
       listPrice: listPrice,
       price: price,
+      priceText: priceText,
+      listPriceText: rawListText.isEmpty ? priceText : rawListText,
       discountPercent: discount.clamp(0, 100),
       currency: (json['currency'] as String? ?? 'INR').trim(),
       code: (coupon == null || coupon.isEmpty) ? null : coupon,
@@ -131,7 +119,8 @@ class SubscriptionPlan {
     );
   }
 
-  /// Reads a number sent either as a number or as a string ("1750.00").
+  static String _text(dynamic v) => v == null ? '' : v.toString().trim();
+
   static int? _toInt(dynamic v) {
     if (v is num) return v.round();
     if (v is String) return double.tryParse(v.trim())?.round();
