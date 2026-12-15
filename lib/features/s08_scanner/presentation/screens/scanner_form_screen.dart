@@ -41,6 +41,7 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
   OptionType? _optionType;
   bool _activeOnly = true;
   bool _saving = false;
+  Map<String, String> _fieldErrors = const {};
 
   bool get _isEdit => widget.existing != null;
 
@@ -91,11 +92,17 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
     super.dispose();
   }
 
-  InputDecoration _decoration(BuildContext context, String label, {String? hint}) {
+  InputDecoration _decoration(
+    BuildContext context,
+    String label, {
+    String? hint,
+    String? fieldKey,
+  }) {
     final palette = context.palette;
     return InputDecoration(
       labelText: label,
       hintText: hint,
+      errorText: fieldKey == null ? null : _fieldErrors[fieldKey],
       filled: true,
       fillColor: palette.elevatedSurface,
       border: OutlineInputBorder(
@@ -149,7 +156,10 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
       activeOnly: _activeOnly,
     );
 
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _fieldErrors = const {};
+    });
     try {
       final notifier = ref.read(scannerListProvider.notifier);
       if (_isEdit) {
@@ -168,7 +178,12 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
       }
       if (mounted) Navigator.pop(context);
     } on ApiException catch (e) {
-      if (mounted) TopSnackBar.show(context, e.message, isError: true);
+      if (mounted) {
+        if (e.fieldErrors.isNotEmpty) {
+          setState(() => _fieldErrors = e.fieldErrors);
+        }
+        TopSnackBar.show(context, e.message, isError: true);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -212,6 +227,7 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
                         context,
                         'Name *',
                         hint: 'e.g., NIFTY Active Options',
+                        fieldKey: 'name',
                       ),
                       validator: (v) {
                         final t = v?.trim() ?? '';
@@ -229,6 +245,7 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
                         context,
                         'Description',
                         hint: 'Optional note about what this scanner tracks',
+                        fieldKey: 'description',
                       ),
                     ),
                   ],
@@ -255,7 +272,11 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
                     const SizedBox(height: 14),
                     DropdownButtonFormField<ScannerSegment?>(
                       initialValue: _segment,
-                      decoration: _decoration(context, 'Segment'),
+                      decoration: _decoration(
+                        context,
+                        'Segment',
+                        fieldKey: 'segment',
+                      ),
                       dropdownColor: palette.surface,
                       items: [
                         const DropdownMenuItem(
@@ -278,6 +299,7 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
                         context,
                         'Exchange',
                         hint: 'NSE, BSE, NFO, MCX',
+                        fieldKey: 'exchange',
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -287,6 +309,7 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
                         context,
                         'Instrument Types (comma separated, max 30)',
                         hint: 'OPTIDX, OPTSTK, FUTIDX',
+                        fieldKey: 'instrument_types',
                       ),
                       validator: (v) {
                         final count = (v ?? '')
@@ -306,6 +329,7 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
                         context,
                         'Symbol Contains',
                         hint: 'e.g., NIFTY or RELIANCE',
+                        fieldKey: 'symbol_contains',
                       ),
                     ),
                     if (isFo) ...[
@@ -317,13 +341,17 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
                           context,
                           'Underlying Symbol (F&O only)',
                           hint: 'e.g., NIFTY, BANKNIFTY',
+                          fieldKey: 'underlying_symbol',
                         ),
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<OptionType?>(
                         initialValue: _optionType,
-                        decoration:
-                            _decoration(context, 'Option Type (F&O only)'),
+                        decoration: _decoration(
+                          context,
+                          'Option Type (F&O only)',
+                          fieldKey: 'option_type',
+                        ),
                         dropdownColor: palette.surface,
                         items: [
                           const DropdownMenuItem(
@@ -345,7 +373,11 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
-                            decoration: _decoration(context, 'Min Price'),
+                            decoration: _decoration(
+                              context,
+                              'Min Price',
+                              fieldKey: 'min_price',
+                            ),
                             validator: (v) {
                               if ((v ?? '').trim().isEmpty) return null;
                               final n = double.tryParse(v!.trim());
@@ -361,7 +393,11 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
-                            decoration: _decoration(context, 'Max Price'),
+                            decoration: _decoration(
+                              context,
+                              'Max Price',
+                              fieldKey: 'max_price',
+                            ),
                             validator: (v) {
                               if ((v ?? '').trim().isEmpty) return null;
                               final n = double.tryParse(v!.trim());
@@ -382,7 +418,11 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
                               decimal: true,
                               signed: true,
                             ),
-                            decoration: _decoration(context, 'Min Change %'),
+                            decoration: _decoration(
+                              context,
+                              'Min Change %',
+                              fieldKey: 'min_change_percent',
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -393,7 +433,11 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
                               decimal: true,
                               signed: true,
                             ),
-                            decoration: _decoration(context, 'Max Change %'),
+                            decoration: _decoration(
+                              context,
+                              'Max Change %',
+                              fieldKey: 'max_change_percent',
+                            ),
                           ),
                         ),
                       ],
@@ -407,6 +451,7 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
                         context,
                         'Min Volume',
                         hint: 'Whole number >= 0',
+                        fieldKey: 'min_volume',
                       ),
                     ),
                     const SizedBox(height: 8),

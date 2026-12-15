@@ -8,7 +8,14 @@ import '../../helper/logger/app_logger.dart';
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
-  const ApiException(this.message, {this.statusCode});
+  /// Field-level errors parsed from FastAPI 422 `detail[]` (`loc` → `msg`).
+  final Map<String, String> fieldErrors;
+
+  const ApiException(
+    this.message, {
+    this.statusCode,
+    this.fieldErrors = const {},
+  });
 
   bool get isUnauthorized => statusCode == 401;
 
@@ -91,8 +98,14 @@ class ApiClient {
         return decoded;
       }
       final message = _extractError(decoded, res.statusCode);
+      final fieldErrors =
+          res.statusCode == 422 ? _extractFieldErrors(decoded) : const <String, String>{};
       AppLogger.e('API ← ${res.statusCode} $method $url — $message');
-      throw ApiException(message, statusCode: res.statusCode);
+      throw ApiException(
+        message,
+        statusCode: res.statusCode,
+        fieldErrors: fieldErrors,
+      );
     } on ApiException {
       rethrow;
     } on TimeoutException catch (e, st) {
@@ -134,6 +147,23 @@ class ApiClient {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Maps FastAPI 422 `detail[]` items (`loc`, `msg`) to leaf field names.
+  Map<String, String> _extractFieldErrors(dynamic data) {
+    final result = <String, String>{};
+    if (data is Map && data['detail'] is List) {
+      for (final item in data['detail'] as List) {
+        if (item is Map && item['msg'] is String && item['loc'] is List) {
+          final loc = item['loc'] as List;
+          if (loc.isNotEmpty) {
+            final field = '${loc.last}';
+            result.putIfAbsent(field, () => item['msg'] as String);
+          }
+        }
+      }
+    }
+    return result;
   }
 
   /// Handles FastAPI-style errors: {"detail": "msg"} or

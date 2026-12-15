@@ -5,19 +5,34 @@ import '../../../repository/scanner/scanner_repository.dart';
 
 /// Manages S08 scanners backed by the live `/api/v1/scanners` endpoints.
 class ScannerListNotifier extends AsyncNotifier<List<ScannerModel>> {
+  int _currentPage = 1;
+  int _pageSize = 50;
+  int _total = 0;
+
+  int get currentPage => _currentPage;
+  int get pageSize => _pageSize;
+  int get total => _total;
+  bool get hasNextPage => _currentPage * _pageSize < _total;
+
   @override
   Future<List<ScannerModel>> build() async {
-    final page = await ref.watch(scannerRepositoryProvider).listScanners();
+    final page = await ref
+        .watch(scannerRepositoryProvider)
+        .listScanners(page: _currentPage, pageSize: _pageSize);
+    _total = page.total;
     return page.data;
   }
 
-  Future<void> refresh({int pageSize = 50}) async {
+  Future<void> refresh({int? page, int? pageSize}) async {
+    if (page != null) _currentPage = page;
+    if (pageSize != null) _pageSize = pageSize;
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
-      final page = await ref
+      final result = await ref
           .read(scannerRepositoryProvider)
-          .listScanners(pageSize: pageSize);
-      return page.data;
+          .listScanners(page: _currentPage, pageSize: _pageSize);
+      _total = result.total;
+      return result.data;
     });
   }
 

@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_system_ui.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/theme_palette.dart';
-import '../../../../core/widgets/gradient_background.dart';
+import '../../../../core/widgets/app_drawer.dart';
+import '../../../../core/widgets/curved_header.dart';
 import '../../../s08_scanner/providers/scanner_provider.dart';
 import '../widgets/call_card.dart';
 import 'call_detail_screen.dart';
@@ -14,7 +15,9 @@ import 'call_detail_screen.dart';
 /// The API v1.0.0 scopes calls per scanner or algo; this screen lets the user
 /// pick a scanner and browse its live/exited calls.
 class SignalsFeedScreen extends ConsumerStatefulWidget {
-  const SignalsFeedScreen({super.key});
+  final bool showBackButton;
+
+  const SignalsFeedScreen({super.key, this.showBackButton = false});
 
   @override
   ConsumerState<SignalsFeedScreen> createState() => _SignalsFeedScreenState();
@@ -32,13 +35,18 @@ class _SignalsFeedScreenState extends ConsumerState<SignalsFeedScreen> {
       value: AppSystemUi.styleFor(context),
       child: Scaffold(
         backgroundColor: palette.background,
-        appBar: AppBar(
-          flexibleSpace: const GradientHeaderBackground(),
-          backgroundColor: Colors.transparent,
-          foregroundColor: palette.onGradient,
-          title: const Text('Signals & Calls'),
-        ),
-        body: asyncScanners.when(
+        drawer: const AppDrawer(),
+        body: Column(
+          children: [
+            CurvedHeader(
+              title: 'Signals & Calls',
+              subtitle: 'Live & exited calls',
+              onBack: widget.showBackButton
+                  ? () => Navigator.maybePop(context)
+                  : null,
+            ),
+            Expanded(
+              child: asyncScanners.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(
             child: Padding(
@@ -150,6 +158,9 @@ class _SignalsFeedScreenState extends ConsumerState<SignalsFeedScreen> {
               ],
             );
           },
+        ),
+            ),
+          ],
         ),
       ),
     );

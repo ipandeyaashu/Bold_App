@@ -32,6 +32,7 @@ class _AlgoFormScreenState extends ConsumerState<AlgoFormScreen> {
   String? _scannerId;
   AlgoDirection _direction = AlgoDirection.buy;
   bool _saving = false;
+  Map<String, String> _fieldErrors = const {};
 
   bool get _isEdit => widget.existing != null;
 
@@ -58,11 +59,13 @@ class _AlgoFormScreenState extends ConsumerState<AlgoFormScreen> {
     BuildContext context,
     String label, {
     String? hint,
+    String? fieldKey,
   }) {
     final palette = context.palette;
     return InputDecoration(
       labelText: label,
       hintText: hint,
+      errorText: fieldKey == null ? null : _fieldErrors[fieldKey],
       filled: true,
       fillColor: palette.elevatedSurface,
       border: OutlineInputBorder(
@@ -85,7 +88,10 @@ class _AlgoFormScreenState extends ConsumerState<AlgoFormScreen> {
       quantity: int.parse(_qtyC.text.trim()),
     );
 
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _fieldErrors = const {};
+    });
     try {
       final notifier = ref.read(algoListProvider.notifier);
       if (_isEdit) {
@@ -106,7 +112,12 @@ class _AlgoFormScreenState extends ConsumerState<AlgoFormScreen> {
       }
       if (mounted) Navigator.pop(context);
     } on ApiException catch (e) {
-      if (mounted) TopSnackBar.show(context, e.message, isError: true);
+      if (mounted) {
+        if (e.fieldErrors.isNotEmpty) {
+          setState(() => _fieldErrors = e.fieldErrors);
+        }
+        TopSnackBar.show(context, e.message, isError: true);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -150,6 +161,7 @@ class _AlgoFormScreenState extends ConsumerState<AlgoFormScreen> {
                         context,
                         'Name *',
                         hint: 'e.g., NIFTY Call Buyer',
+                        fieldKey: 'name',
                       ),
                       validator: (v) {
                         final t = v?.trim() ?? '';
@@ -167,6 +179,7 @@ class _AlgoFormScreenState extends ConsumerState<AlgoFormScreen> {
                         context,
                         'Description',
                         hint: 'Optional note about this algo',
+                        fieldKey: 'description',
                       ),
                     ),
                   ],
@@ -195,7 +208,11 @@ class _AlgoFormScreenState extends ConsumerState<AlgoFormScreen> {
                       initialValue: scanners.any((s) => s.id == _scannerId)
                           ? _scannerId
                           : null,
-                      decoration: _decoration(context, 'Linked Scanner *'),
+                      decoration: _decoration(
+                        context,
+                        'Linked Scanner *',
+                        fieldKey: 'scanner_id',
+                      ),
                       dropdownColor: palette.surface,
                       items: [
                         for (final s in scanners)
@@ -235,6 +252,7 @@ class _AlgoFormScreenState extends ConsumerState<AlgoFormScreen> {
                         context,
                         'Quantity (1–100000) *',
                         hint: 'e.g., 1',
+                        fieldKey: 'quantity',
                       ),
                       validator: (v) {
                         final n = int.tryParse((v ?? '').trim());

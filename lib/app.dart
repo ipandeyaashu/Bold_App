@@ -60,6 +60,17 @@ class _BoldAppState extends ConsumerState<BoldApp> with WidgetsBindingObserver {
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _messengerKey,
       initialRoute: _initialRoute,
+      // Prevent Flutter from splitting '/dashboard' into ['/', '/dashboard'],
+      // which previously pushed SplashScreen underneath the logged-in dashboard.
+      onGenerateInitialRoutes: (initialRoute) {
+        final builder = AppRouter.routes[initialRoute] ?? AppRouter.routes['/']!;
+        return [
+          MaterialPageRoute<void>(
+            settings: RouteSettings(name: initialRoute),
+            builder: builder,
+          ),
+        ];
+      },
       routes: AppRouter.routes,
     );
   }

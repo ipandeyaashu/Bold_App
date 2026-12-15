@@ -197,7 +197,11 @@ class _PersonalizationScreenState
       if (!mounted) return;
       // Session expired during the sync → stay on the login screen.
       if (wasLoggedIn && !auth.isLoggedIn) return;
-      Navigator.pushReplacementNamed(context, '/dashboard');
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        '/dashboard',
+        (route) => false,
+      );
     }
   }
 

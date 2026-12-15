@@ -44,13 +44,29 @@ class CallSummaryCard extends StatelessWidget {
                 CircleAvatar(
                   radius: 18,
                   backgroundColor: palette.elevatedSurface,
-                  child: Text(
-                    call.symbol.isNotEmpty ? call.symbol[0] : '?',
-                    style: AppTypography.titleMedium.copyWith(
-                      color: palette.textPrimary,
-                      fontSize: 14,
-                    ),
-                  ),
+                  child: (call.logoUrl != null && call.logoUrl!.isNotEmpty)
+                      ? ClipOval(
+                          child: Image.network(
+                            call.logoUrl!,
+                            width: 36,
+                            height: 36,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Text(
+                              call.symbol.isNotEmpty ? call.symbol[0] : '?',
+                              style: AppTypography.titleMedium.copyWith(
+                                color: palette.textPrimary,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        )
+                      : Text(
+                          call.symbol.isNotEmpty ? call.symbol[0] : '?',
+                          style: AppTypography.titleMedium.copyWith(
+                            color: palette.textPrimary,
+                            fontSize: 14,
+                          ),
+                        ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(

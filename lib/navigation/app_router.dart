@@ -37,14 +37,17 @@ class AppRouter {
     '/market_overview': (context) => const MarketOverviewScreen(),
     '/watchlist': (context) => const WatchlistScreen(),
     '/chart': (context) => const AdvancedChartScreen(),
-    '/scanner': (context) => const ComingSoonScreen(label: 'Scanner'),
+    '/scanner': (context) =>
+        const ComingSoonScreen(label: 'Scanner', showBackButton: true),
     '/research': (context) => const InstrumentResearchScreen(),
     '/ai_assistant': (context) => const AiAssistantScreen(),
     '/options': (context) => const OptionsDeskScreen(),
-    '/strategy_builder': (context) => const ComingSoonScreen(label: 'Algo Lab'),
-    '/backtest_results': (context) => const ComingSoonScreen(label: 'Backtest'),
+    '/strategy_builder': (context) =>
+        const ComingSoonScreen(label: 'Algo Lab', showBackButton: true),
+    '/backtest_results': (context) =>
+        const ComingSoonScreen(label: 'Backtest', showBackButton: true),
     '/paper_terminal': (context) => const PaperTradingScreen(),
-    '/signals': (context) => const SignalsFeedScreen(),
+    '/signals': (context) => const SignalsFeedScreen(showBackButton: true),
     '/portfolio': (context) => const PortfolioJournalScreen(),
     '/broker_hub': (context) => const BrokerHubScreen(),
     '/alerts': (context) => const AlertsScreen(),

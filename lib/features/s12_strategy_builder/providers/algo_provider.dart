@@ -5,19 +5,34 @@ import '../../../repository/algo/algo_repository.dart';
 
 /// Manages S12 algos backed by the live `/api/v1/algos` endpoints.
 class AlgoListNotifier extends AsyncNotifier<List<AlgoModel>> {
+  int _currentPage = 1;
+  int _pageSize = 50;
+  int _total = 0;
+
+  int get currentPage => _currentPage;
+  int get pageSize => _pageSize;
+  int get total => _total;
+  bool get hasNextPage => _currentPage * _pageSize < _total;
+
   @override
   Future<List<AlgoModel>> build() async {
-    final page = await ref.watch(algoRepositoryProvider).listAlgos();
+    final page = await ref
+        .watch(algoRepositoryProvider)
+        .listAlgos(page: _currentPage, pageSize: _pageSize);
+    _total = page.total;
     return page.data;
   }
 
-  Future<void> refresh({int pageSize = 50}) async {
+  Future<void> refresh({int? page, int? pageSize}) async {
+    if (page != null) _currentPage = page;
+    if (pageSize != null) _pageSize = pageSize;
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
-      final page = await ref
+      final result = await ref
           .read(algoRepositoryProvider)
-          .listAlgos(pageSize: pageSize);
-      return page.data;
+          .listAlgos(page: _currentPage, pageSize: _pageSize);
+      _total = result.total;
+      return result.data;
     });
   }
 

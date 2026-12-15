@@ -10,8 +10,13 @@ import 'curved_header.dart';
 
 class ComingSoonScreen extends StatelessWidget {
   final String label;
+  final bool showBackButton;
 
-  const ComingSoonScreen({super.key, required this.label});
+  const ComingSoonScreen({
+    super.key,
+    required this.label,
+    this.showBackButton = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -26,9 +31,7 @@ class ComingSoonScreen extends StatelessWidget {
             CurvedHeader(
               title: label,
               subtitle: 'Coming soon',
-              onBack: Navigator.of(context).canPop()
-                  ? () => Navigator.of(context).pop()
-                  : null,
+              onBack: showBackButton ? () => Navigator.of(context).pop() : null,
             ),
             Expanded(
               child: Center(
