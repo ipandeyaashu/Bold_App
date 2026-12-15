@@ -1,117 +1,157 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/theme/app_system_ui.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/theme_palette.dart';
-import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
-import '../../../../core/widgets/status_badge.dart';
+import '../../../s08_scanner/providers/scanner_provider.dart';
+import '../widgets/call_card.dart';
+import 'call_detail_screen.dart';
 
-/// S15 — Signals Feed
-class SignalsFeedScreen extends StatelessWidget {
+/// S15 — Calls / Signals Feed backed by live `/api/v1/scanners/{id}/calls`.
+///
+/// The API v1.0.0 scopes calls per scanner or algo; this screen lets the user
+/// pick a scanner and browse its live/exited calls.
+class SignalsFeedScreen extends ConsumerStatefulWidget {
   const SignalsFeedScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        flexibleSpace: const GradientHeaderBackground(),
-        backgroundColor: Colors.transparent,
-        foregroundColor: context.palette.onGradient,
-        title: const Text('Live Signals Feed'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _buildSignalCard(
-            context,
-            symbol: 'NIFTY 24350 CE',
-            type: 'LONG BREAKOUT',
-            entry: '₹95.00',
-            sl: '₹75.00',
-            target: '₹140.00',
-            time: '2 mins ago',
-            isBull: true,
-          ),
-          _buildSignalCard(
-            context,
-            symbol: 'BANKNIFTY 52200 PE',
-            type: 'MOMENTUM SHORT',
-            entry: '₹120.00',
-            sl: '₹145.00',
-            target: '₹70.00',
-            time: '14 mins ago',
-            isBull: false,
-          ),
-          _buildSignalCard(
-            context,
-            symbol: 'TATAMOTORS',
-            type: 'VWAP RECLAIM',
-            entry: '₹972.00',
-            sl: '₹964.00',
-            target: '₹995.00',
-            time: '28 mins ago',
-            isBull: true,
-          ),
-        ],
-      ),
-    );
-  }
+  ConsumerState<SignalsFeedScreen> createState() => _SignalsFeedScreenState();
+}
 
-  Widget _buildSignalCard(
-    BuildContext context, {
-    required String symbol,
-    required String type,
-    required String entry,
-    required String sl,
-    required String target,
-    required String time,
-    required bool isBull,
-  }) {
+class _SignalsFeedScreenState extends ConsumerState<SignalsFeedScreen> {
+  String? _selectedScannerId;
+
+  @override
+  Widget build(BuildContext context) {
     final palette = context.palette;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: BoldCard(
-        onTap: () => Navigator.pushNamed(context, '/chart'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(symbol, style: AppTypography.titleMedium),
-                if (isBull) StatusBadge.bullish(type) else StatusBadge.bearish(type),
-              ],
+    final asyncScanners = ref.watch(scannerListProvider);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppSystemUi.styleFor(context),
+      child: Scaffold(
+        backgroundColor: palette.background,
+        appBar: AppBar(
+          flexibleSpace: const GradientHeaderBackground(),
+          backgroundColor: Colors.transparent,
+          foregroundColor: palette.onGradient,
+          title: const Text('Signals & Calls'),
+        ),
+        body: asyncScanners.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$e',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () =>
+                        ref.read(scannerListProvider.notifier).refresh(),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          ),
+          data: (scanners) {
+            if (scanners.isEmpty) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    'Create a scanner to view live and exited calls here.',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            final activeId = scanners.any((s) => s.id == _selectedScannerId)
+                ? _selectedScannerId!
+                : scanners.first.id;
+            final asyncCalls = ref.watch(scannerCallsProvider(activeId));
+
+            return Column(
               children: [
-                _buildField('Entry', entry),
-                _buildField('Stop Loss', sl, color: palette.bearishText),
-                _buildField('Target', target, color: palette.bullishText),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: DropdownButtonFormField<String>(
+                    initialValue: activeId,
+                    decoration: InputDecoration(
+                      labelText: 'Scanner',
+                      filled: true,
+                      fillColor: palette.elevatedSurface,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide(color: palette.border),
+                      ),
+                    ),
+                    dropdownColor: palette.surface,
+                    items: [
+                      for (final s in scanners)
+                        DropdownMenuItem(value: s.id, child: Text(s.name)),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => _selectedScannerId = v);
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: asyncCalls.when(
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
+                    error: (e, _) => Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '$e',
+                              textAlign: TextAlign.center,
+                              style: AppTypography.bodyMedium.copyWith(
+                                color: palette.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextButton(
+                              onPressed: () =>
+                                  ref.invalidate(scannerCallsProvider(activeId)),
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    data: (calls) => CallsListView(
+                      calls: calls,
+                      onCallTap: (call) => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CallDetailScreen(call: call),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
-            ),
-            const Divider(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(time, style: AppTypography.labelSmall),
-                Text('Simulate Trade →', style: TextStyle(color: palette.bullishText, fontSize: 12, fontWeight: FontWeight.bold)),
-              ],
-            ),
-          ],
+            );
+          },
         ),
       ),
-    );
-  }
-
-  Widget _buildField(String title, String val, {Color? color}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: AppTypography.bodySmall),
-        const SizedBox(height: 2),
-        Text(val, style: AppTypography.tabularFigures.copyWith(color: color, fontSize: 13)),
-      ],
     );
   }
 }

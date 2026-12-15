@@ -31,6 +31,26 @@ class ApiEndpoints {
   static const String userMe = '$authBaseUrl/api/v1/users/me';
   static const String userProfile = '$authBaseUrl/api/v1/users/me/profile';
 
+  // Scanners (S08) – Trading App API v1.0.0
+  static const String liveScanners = '$authBaseUrl/api/v1/scanners';
+  static String scannerById(String id) => '$liveScanners/$id';
+  static String scannerRun(String id) => '$liveScanners/$id/run';
+  static String scannerRuns(String id) => '$liveScanners/$id/runs';
+  static String scannerCalls(String id) => '$liveScanners/$id/calls';
+
+  // Algos (S12) – Trading App API v1.0.0
+  static const String liveAlgos = '$authBaseUrl/api/v1/algos';
+  static String algoById(String id) => '$liveAlgos/$id';
+  static String algoActivate(String id) => '$liveAlgos/$id/activate';
+  static String algoPause(String id) => '$liveAlgos/$id/pause';
+  static String algoRun(String id) => '$liveAlgos/$id/run';
+  static String algoRuns(String id) => '$liveAlgos/$id/runs';
+  static String algoCalls(String id) => '$liveAlgos/$id/calls';
+
+  // Instrument detail (S15 leg lookup) – Trading App API v1.0.0
+  static String instrumentById(String id) =>
+      '$authBaseUrl/api/v1/instruments/$id';
+
   // Auth & Workspace
   static const String otpRequest = '$baseUrl/auth/otp/request';
   static const String otpVerify = '$baseUrl/auth/otp/verify';

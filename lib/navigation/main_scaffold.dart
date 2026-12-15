@@ -31,9 +31,9 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
   // Set isLive: false → shows ComingSoonScreen instead (original file untouched).
   static const List<Widget> _screens = [
     TabGuard(label: 'Home',       isLive: false, child: HomeDashboardScreen()),
-    TabGuard(label: 'Scanner',    isLive: false, child: ScannerScreen()),
+    TabGuard(label: 'Scanner',    isLive: true, child: ScannerScreen()),
     TabGuard(label: 'Trade Desk', isLive: false, child: OptionsDeskScreen()),
-    TabGuard(label: 'Algo Lab',   isLive: false, child: StrategyBuilderScreen()),
+    TabGuard(label: 'Algo Lab',   isLive: true, child: StrategyBuilderScreen()),
     TabGuard(label: 'Research',   isLive: true,  child: InstrumentResearchScreen()),
   ];
 
