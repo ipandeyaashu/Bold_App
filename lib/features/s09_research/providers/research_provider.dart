@@ -40,15 +40,35 @@ enum ResearchCategory {
   };
 
   /// Value of the `instrument_type` filter for the Options / Futures tab.
-  /// TODO: confirm the exact values with the backend (only OPTIDX, OPTSTK
-  /// and FUTIDX appear in the API docs).
+  ///
+  /// Only F&O uses the server-side filter (OPTIDX, OPTSTK, FUTIDX are the
+  /// documented values). The backend docs do not list commodity instrument
+  /// types, so Commodities sends no filter and splits Options / Futures on
+  /// the client from each leg's instrument_type (see [matchesSegment]).
   String? instrumentTypes(ResearchSegment segment) {
     final options = segment == ResearchSegment.options;
     return switch (this) {
       ResearchCategory.equity => null,
       ResearchCategory.fno => options ? 'OPTIDX,OPTSTK' : 'FUTIDX,FUTSTK',
-      ResearchCategory.commodities => options ? 'OPTFUT' : 'FUTCOM',
+      ResearchCategory.commodities => null,
     };
+  }
+
+  /// True when the Options / Futures split happens on the client.
+  bool get splitsOnClient => this == ResearchCategory.commodities;
+
+  /// Whether [call] belongs on the given Options / Futures tab. Only applied
+  /// when [splitsOnClient]; other categories are already filtered by the API.
+  bool matchesSegment(ResearchCall call, ResearchSegment segment) {
+    if (!splitsOnClient) return true;
+    final wantOptions = segment == ResearchSegment.options;
+    return call.legs.any((leg) {
+      final type = leg.instrumentType.toUpperCase();
+      final isOption = type.startsWith('OPT') ||
+          (leg.optionType != null && leg.optionType!.isNotEmpty);
+      final isFuture = type.startsWith('FUT');
+      return wantOptions ? isOption : (isFuture && !isOption);
+    });
   }
 }
 
@@ -98,11 +118,15 @@ FutureProvider.autoDispose<List<ResearchCall>>((ref) {
   final category = ref.watch(selectedCategoryProvider);
   final segment = ref.watch(selectedSegmentProvider);
   if (category == null) return const <ResearchCall>[];
-  return ref.watch(researchRepositoryProvider).fetchCalls(
+  return ref
+      .watch(researchRepositoryProvider)
+      .fetchCalls(
     endpoint: category.endpoint,
     status: CallStatus.exited,
     instrumentTypes: category.instrumentTypes(segment),
-  );
+  )
+      .then((calls) =>
+  [for (final c in calls) if (category.matchesSegment(c, segment)) c]);
 });
 
 /// Live calls, or [locked] when the user has no subscription.
@@ -186,7 +210,10 @@ class LiveCallsNotifier extends AsyncNotifier<LiveCalls>
         status: CallStatus.live,
         instrumentTypes: category.instrumentTypes(segment),
       );
-      return LiveCalls(calls);
+      return LiveCalls([
+        for (final c in calls)
+          if (category.matchesSegment(c, segment)) c,
+      ]);
     } on ApiException catch (e) {
       if (e.statusCode == 402 || e.statusCode == 403) {
         return const LiveCalls.locked();

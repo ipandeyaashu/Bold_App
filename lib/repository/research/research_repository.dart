@@ -21,26 +21,36 @@ class ResearchRepository {
     required String endpoint,
     required CallStatus status,
     String? instrumentTypes, // e.g. "OPTIDX,OPTSTK"
-    int page = 1,
-    int pageSize = 50,
+    int pageSize = 500, // API maximum
+    int maxPages = 10,
   }) async {
-    final url = Uri.parse(endpoint).replace(queryParameters: {
-      'status': status.apiValue,
-      if (instrumentTypes != null) 'instrument_type': instrumentTypes,
-      'page': '$page',
-      'page_size': '$pageSize',
-    }).toString();
+    // Follows `total` / `page` so calls beyond the first page are not lost.
+    final all = <ResearchCall>[];
+    var page = 1;
+    while (page <= maxPages) {
+      final url = Uri.parse(endpoint).replace(queryParameters: {
+        'status': status.apiValue,
+        if (instrumentTypes != null) 'instrument_type': instrumentTypes,
+        'page': '$page',
+        'page_size': '$pageSize',
+      }).toString();
 
-    final json = await _guard(() => _auth.authorized(
-          (headers) => _client.getJson(url, headers: headers),
-    ));
-    try {
-      return ResearchCallsPage.fromJson(json).calls;
-    } on FormatException catch (e, st) {
-      AppLogger.e('Research: unexpected response shape',
-          error: e, stackTrace: st);
-      throw const ApiException('Unexpected response from the server.');
+      final json = await _guard(() => _auth.authorized(
+            (headers) => _client.getJson(url, headers: headers),
+      ));
+      final ResearchCallsPage result;
+      try {
+        result = ResearchCallsPage.fromJson(json);
+      } on FormatException catch (e, st) {
+        AppLogger.e('Research: unexpected response shape',
+            error: e, stackTrace: st);
+        throw const ApiException('Unexpected response from the server.');
+      }
+      all.addAll(result.calls);
+      if (result.calls.isEmpty || all.length >= result.total) break;
+      page++;
     }
+    return all;
   }
 
   /// The client's default 401 text is about login; here it means the token

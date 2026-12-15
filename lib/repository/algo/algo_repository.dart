@@ -5,6 +5,7 @@ import '../../helper/logger/app_logger.dart';
 import '../../model/algo/algo_models.dart';
 import '../../model/calls/call_models.dart';
 import '../auth/auth_repository.dart';
+import '../scanner/scanner_repository.dart' show kRunTimeout;
 
 class AlgoRepository {
   AlgoRepository({required ApiClient client, required AuthRepository auth})
@@ -23,7 +24,7 @@ class AlgoRepository {
 
     final json = await _guard(() => _auth.authorized(
           (headers) => _client.getJson(url, headers: headers),
-        ));
+    ));
     try {
       return AlgoListPage.fromJson(json);
     } on FormatException catch (e, st) {
@@ -36,10 +37,10 @@ class AlgoRepository {
   Future<AlgoModel> getAlgo(String algoId) async {
     final json = await _guard(() => _auth.authorized(
           (headers) => _client.getJson(
-            ApiEndpoints.algoById(algoId),
-            headers: headers,
-          ),
-        ));
+        ApiEndpoints.algoById(algoId),
+        headers: headers,
+      ),
+    ));
     try {
       return AlgoModel.fromJson(json);
     } on FormatException catch (e, st) {
@@ -64,11 +65,11 @@ class AlgoRepository {
     };
     final json = await _guard(() => _auth.authorized(
           (headers) => _client.postJson(
-            ApiEndpoints.liveAlgos,
-            body,
-            headers: headers,
-          ),
-        ));
+        ApiEndpoints.liveAlgos,
+        body,
+        headers: headers,
+      ),
+    ));
     try {
       return AlgoModel.fromJson(json);
     } on FormatException catch (e, st) {
@@ -79,13 +80,13 @@ class AlgoRepository {
 
   /// PATCH /api/v1/algos/{algo_id}
   Future<AlgoModel> updateAlgo(
-    String algoId, {
-    String? name,
-    String? description,
-    String? scannerId,
-    AlgoConfig? config,
-    bool? isActive,
-  }) async {
+      String algoId, {
+        String? name,
+        String? description,
+        String? scannerId,
+        AlgoConfig? config,
+        bool? isActive,
+      }) async {
     final body = <String, dynamic>{
       if (name != null) 'name': name.trim(),
       if (description != null)
@@ -96,11 +97,11 @@ class AlgoRepository {
     };
     final json = await _guard(() => _auth.authorized(
           (headers) => _client.patchJson(
-            ApiEndpoints.algoById(algoId),
-            body,
-            headers: headers,
-          ),
-        ));
+        ApiEndpoints.algoById(algoId),
+        body,
+        headers: headers,
+      ),
+    ));
     try {
       return AlgoModel.fromJson(json);
     } on FormatException catch (e, st) {
@@ -113,21 +114,21 @@ class AlgoRepository {
   Future<void> deleteAlgo(String algoId) async {
     await _guard(() => _auth.authorized(
           (headers) => _client.deleteJson(
-            ApiEndpoints.algoById(algoId),
-            headers: headers,
-          ),
-        ));
+        ApiEndpoints.algoById(algoId),
+        headers: headers,
+      ),
+    ));
   }
 
   /// POST /api/v1/algos/{algo_id}/activate
   Future<AlgoModel> activateAlgo(String algoId) async {
     final json = await _guard(() => _auth.authorized(
           (headers) => _client.postJson(
-            ApiEndpoints.algoActivate(algoId),
-            const {},
-            headers: headers,
-          ),
-        ));
+        ApiEndpoints.algoActivate(algoId),
+        const {},
+        headers: headers,
+      ),
+    ));
     try {
       return AlgoModel.fromJson(json);
     } on FormatException catch (e, st) {
@@ -140,11 +141,11 @@ class AlgoRepository {
   Future<AlgoModel> pauseAlgo(String algoId) async {
     final json = await _guard(() => _auth.authorized(
           (headers) => _client.postJson(
-            ApiEndpoints.algoPause(algoId),
-            const {},
-            headers: headers,
-          ),
-        ));
+        ApiEndpoints.algoPause(algoId),
+        const {},
+        headers: headers,
+      ),
+    ));
     try {
       return AlgoModel.fromJson(json);
     } on FormatException catch (e, st) {
@@ -159,8 +160,9 @@ class AlgoRepository {
         .replace(queryParameters: {'limit': '$limit'})
         .toString();
     final json = await _guard(() => _auth.authorized(
-          (headers) => _client.postJson(url, const {}, headers: headers),
-        ));
+          (headers) => _client.postJson(url, const {},
+          headers: headers, timeout: kRunTimeout),
+    ));
     try {
       return AlgoRunModel.fromJson(json);
     } on FormatException catch (e, st) {
@@ -176,7 +178,7 @@ class AlgoRepository {
         .toString();
     final list = await _guard(() => _auth.authorized(
           (headers) => _client.getJsonList(url, headers: headers),
-        ));
+    ));
     return list
         .whereType<Map<String, dynamic>>()
         .map(AlgoRunModel.fromJson)
@@ -185,21 +187,21 @@ class AlgoRepository {
 
   /// GET /api/v1/algos/{algo_id}/calls?page=..&page_size=..&status=..
   Future<CallListPage> listCalls(
-    String algoId, {
-    CallStatus? status,
-    int page = 1,
-    int pageSize = 50,
-  }) async {
+      String algoId, {
+        CallStatus? status,
+        int page = 1,
+        int pageSize = 50,
+      }) async {
     final url = Uri.parse(ApiEndpoints.algoCalls(algoId))
         .replace(queryParameters: {
-          'page': '$page',
-          'page_size': '$pageSize',
-          if (status != null) 'status': status.apiValue,
-        })
+      'page': '$page',
+      'page_size': '$pageSize',
+      if (status != null) 'status': status.apiValue,
+    })
         .toString();
     final json = await _guard(() => _auth.authorized(
           (headers) => _client.getJson(url, headers: headers),
-        ));
+    ));
     try {
       return CallListPage.fromJson(json);
     } on FormatException catch (e, st) {

@@ -25,27 +25,48 @@ class StatusBadge extends StatelessWidget {
         _variant = variant;
 
   factory StatusBadge.bullish(String label) => StatusBadge._semantic(
-        label: label,
-        variant: _StatusBadgeVariant.bullish,
-        icon: Icons.arrow_upward,
-      );
+    label: label,
+    variant: _StatusBadgeVariant.bullish,
+    icon: Icons.arrow_upward,
+  );
 
   factory StatusBadge.bearish(String label) => StatusBadge._semantic(
-        label: label,
-        variant: _StatusBadgeVariant.bearish,
-        icon: Icons.arrow_downward,
-      );
+    label: label,
+    variant: _StatusBadgeVariant.bearish,
+    icon: Icons.arrow_downward,
+  );
 
   factory StatusBadge.warning(String label) => StatusBadge._semantic(
-        label: label,
-        variant: _StatusBadgeVariant.warning,
-        icon: Icons.warning_amber_rounded,
-      );
+    label: label,
+    variant: _StatusBadgeVariant.warning,
+    icon: Icons.warning_amber_rounded,
+  );
 
   factory StatusBadge.neutral(String label) => StatusBadge._semantic(
-        label: label,
-        variant: _StatusBadgeVariant.neutral,
-      );
+    label: label,
+    variant: _StatusBadgeVariant.neutral,
+  );
+
+  /// Badge for a scanner / algo run status returned by the backend.
+  /// success/completed → green, stale/partial → amber, failed/error → red,
+  /// anything else (running, pending, unknown) → neutral.
+  factory StatusBadge.runStatus(String status) {
+    final s = status.trim().toLowerCase();
+    final label = s.isEmpty ? 'UNKNOWN' : s.toUpperCase();
+    if (s.contains('fail') || s.contains('error')) {
+      return StatusBadge.bearish(label);
+    }
+    if (s.contains('stale') || s.contains('partial')) {
+      return StatusBadge.warning(label);
+    }
+    if (s.contains('success') ||
+        s.contains('complete') ||
+        s == 'ok' ||
+        s == 'done') {
+      return StatusBadge.bullish(label);
+    }
+    return StatusBadge.neutral(label);
+  }
 
   @override
   Widget build(BuildContext context) {

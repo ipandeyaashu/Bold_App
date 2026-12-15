@@ -48,7 +48,18 @@ class _ScannerDetailScreenState extends ConsumerState<ScannerDetailScreen> {
       ref.invalidate(scannerRunsListProvider(scanner.id));
       if (mounted) setState(() => _latestRun = result);
     } on ApiException catch (e) {
-      if (mounted) TopSnackBar.show(context, e.message, isError: true);
+      if (e.isTimeout) {
+        // The server may still finish the run: reload history shortly.
+        ref.invalidate(scannerRunsListProvider(scanner.id));
+        if (mounted) {
+          TopSnackBar.show(
+            context,
+            'The run is taking longer than usual. Check History in a moment.',
+          );
+        }
+      } else if (mounted) {
+        TopSnackBar.show(context, e.message, isError: true);
+      }
     } finally {
       if (mounted) setState(() => _running = false);
     }
@@ -60,8 +71,8 @@ class _ScannerDetailScreenState extends ConsumerState<ScannerDetailScreen> {
     final scanners = ref.watch(scannerListProvider).value ?? const [];
     final scanner = scanners.cast<ScannerModel?>().firstWhere(
           (s) => s?.id == widget.scannerId,
-          orElse: () => null,
-        );
+      orElse: () => null,
+    );
 
     if (scanner == null) {
       return Scaffold(
@@ -116,7 +127,7 @@ class _ScannerDetailScreenState extends ConsumerState<ScannerDetailScreen> {
               _buildResultsTab(context, scanner, activeRun),
               asyncRuns.when(
                 loading: () =>
-                    const Center(child: CircularProgressIndicator()),
+                const Center(child: CircularProgressIndicator()),
                 error: (e, _) => Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -134,7 +145,7 @@ class _ScannerDetailScreenState extends ConsumerState<ScannerDetailScreen> {
               ),
               asyncCalls.when(
                 loading: () =>
-                    const Center(child: CircularProgressIndicator()),
+                const Center(child: CircularProgressIndicator()),
                 error: (e, _) => Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -150,6 +161,10 @@ class _ScannerDetailScreenState extends ConsumerState<ScannerDetailScreen> {
                 ),
                 data: (calls) => CallsListView(
                   calls: calls,
+                  emptyMessage:
+                  'No RA calls are linked to this scanner. Scanner runs '
+                      'only filter market data; see matches in Results and '
+                      'History.',
                   onCallTap: (call) => Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -166,10 +181,10 @@ class _ScannerDetailScreenState extends ConsumerState<ScannerDetailScreen> {
   }
 
   Widget _buildResultsTab(
-    BuildContext context,
-    ScannerModel scanner,
-    ScannerRunModel? run,
-  ) {
+      BuildContext context,
+      ScannerModel scanner,
+      ScannerRunModel? run,
+      ) {
     final palette = context.palette;
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -191,15 +206,15 @@ class _ScannerDetailScreenState extends ConsumerState<ScannerDetailScreen> {
                       items: const [50, 100, 200, 500, 1000]
                           .map(
                             (n) => DropdownMenuItem(
-                              value: n,
-                              child: Text(
-                                '$n instruments',
-                                style: AppTypography.bodyMedium.copyWith(
-                                  color: palette.textPrimary,
-                                ),
-                              ),
+                          value: n,
+                          child: Text(
+                            '$n instruments',
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: palette.textPrimary,
                             ),
-                          )
+                          ),
+                        ),
+                      )
                           .toList(),
                       onChanged: (v) {
                         if (v != null) setState(() => _limit = v);
@@ -243,7 +258,7 @@ class _ScannerDetailScreenState extends ConsumerState<ScannerDetailScreen> {
                         color: palette.bullishText,
                       ),
                     ),
-                    StatusBadge.bullish(run.status.toUpperCase()),
+                    StatusBadge.runStatus(run.status),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -380,7 +395,7 @@ class _ScannerDetailScreenState extends ConsumerState<ScannerDetailScreen> {
                     ),
                   ],
                 ),
-                StatusBadge.bullish(r.status.toUpperCase()),
+                StatusBadge.runStatus(r.status),
               ],
             ),
           ),

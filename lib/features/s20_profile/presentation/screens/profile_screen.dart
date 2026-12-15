@@ -153,7 +153,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   String? _validate() {
     if (_nameC.text.trim().length < 2) return 'Enter your full name.';
     final age = int.tryParse(_ageC.text.trim());
-    if (age == null || age < 1 || age > 120) return 'Enter a valid age.';
+    if (age == null || age < 18 || age > 120) {
+      return 'Age must be between 18 and 120.';
+    }
     if (!RegExp(r'^[6-9]\d{9}$').hasMatch(_phoneC.text.trim())) {
       return 'Enter a valid 10-digit mobile number.';
     }

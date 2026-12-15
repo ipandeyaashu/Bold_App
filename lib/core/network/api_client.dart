@@ -11,11 +11,15 @@ class ApiException implements Exception {
   /// Field-level errors parsed from FastAPI 422 `detail[]` (`loc` → `msg`).
   final Map<String, String> fieldErrors;
 
+  /// True when the request ran out of time (the server may still finish it).
+  final bool isTimeout;
+
   const ApiException(
-    this.message, {
-    this.statusCode,
-    this.fieldErrors = const {},
-  });
+      this.message, {
+        this.statusCode,
+        this.fieldErrors = const {},
+        this.isTimeout = false,
+      });
 
   bool get isUnauthorized => statusCode == 401;
 
@@ -34,8 +38,9 @@ class ApiClient {
   Future<Map<String, dynamic>> getJson(
       String url, {
         Map<String, String>? headers,
+        Duration? timeout,
       }) =>
-      _send('GET', url, headers: headers);
+      _send('GET', url, headers: headers, timeout: timeout);
 
   /// GET for endpoints that answer with a JSON array (e.g. subscription plans).
   /// [getJson] would drop an array, so lists use this.
@@ -47,12 +52,14 @@ class ApiClient {
     return decoded is List ? decoded : <dynamic>[];
   }
 
+  /// [timeout] overrides the default for slow calls (scanner / algo runs).
   Future<Map<String, dynamic>> postJson(
       String url,
       Map<String, dynamic> body, {
         Map<String, String>? headers,
+        Duration? timeout,
       }) =>
-      _send('POST', url, body: body, headers: headers);
+      _send('POST', url, body: body, headers: headers, timeout: timeout);
 
   Future<Map<String, dynamic>> patchJson(
       String url,
@@ -75,8 +82,10 @@ class ApiClient {
       String url, {
         Map<String, dynamic>? body,
         Map<String, String>? headers,
+        Duration? timeout,
       }) async {
-    final decoded = await _request(method, url, body: body, headers: headers);
+    final decoded = await _request(method, url,
+        body: body, headers: headers, timeout: timeout);
     return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
   }
 
@@ -86,11 +95,12 @@ class ApiClient {
       String url, {
         Map<String, dynamic>? body,
         Map<String, String>? headers,
+        Duration? timeout,
       }) async {
     // NOTE: the body is never logged (it can hold passwords / personal data).
     AppLogger.i('API → $method $url');
     try {
-      final res = await _perform(method, url, body, headers).timeout(timeout);
+      final res = await _perform(method, url, body, headers).timeout(timeout ?? this.timeout);
       final decoded = _decode(res.body);
 
       if (res.statusCode >= 200 && res.statusCode < 300) {
@@ -99,7 +109,7 @@ class ApiClient {
       }
       final message = _extractError(decoded, res.statusCode);
       final fieldErrors =
-          res.statusCode == 422 ? _extractFieldErrors(decoded) : const <String, String>{};
+      res.statusCode == 422 ? _extractFieldErrors(decoded) : const <String, String>{};
       AppLogger.e('API ← ${res.statusCode} $method $url — $message');
       throw ApiException(
         message,
@@ -110,7 +120,8 @@ class ApiClient {
       rethrow;
     } on TimeoutException catch (e, st) {
       AppLogger.e('API timeout $method $url', error: e, stackTrace: st);
-      throw const ApiException('Request timed out. Please try again.');
+      throw const ApiException('Request timed out. Please try again.',
+          isTimeout: true);
     } on SocketException catch (e, st) {
       AppLogger.e('API no connection $method $url', error: e, stackTrace: st);
       throw const ApiException('No internet connection.');

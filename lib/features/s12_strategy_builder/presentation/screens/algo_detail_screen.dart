@@ -49,7 +49,18 @@ class _AlgoDetailScreenState extends ConsumerState<AlgoDetailScreen> {
       ref.invalidate(algoRunsListProvider(algo.id));
       if (mounted) setState(() => _latestRun = result);
     } on ApiException catch (e) {
-      if (mounted) TopSnackBar.show(context, e.message, isError: true);
+      if (e.isTimeout) {
+        // The server may still finish the run: reload history shortly.
+        ref.invalidate(algoRunsListProvider(algo.id));
+        if (mounted) {
+          TopSnackBar.show(
+            context,
+            'The run is taking longer than usual. Check History in a moment.',
+          );
+        }
+      } else if (mounted) {
+        TopSnackBar.show(context, e.message, isError: true);
+      }
     } finally {
       if (mounted) setState(() => _running = false);
     }
@@ -74,8 +85,8 @@ class _AlgoDetailScreenState extends ConsumerState<AlgoDetailScreen> {
     final algos = ref.watch(algoListProvider).value ?? const [];
     final algo = algos.cast<AlgoModel?>().firstWhere(
           (a) => a?.id == widget.algoId,
-          orElse: () => null,
-        );
+      orElse: () => null,
+    );
 
     if (algo == null) {
       return Scaffold(
@@ -87,9 +98,9 @@ class _AlgoDetailScreenState extends ConsumerState<AlgoDetailScreen> {
 
     final scanners = ref.watch(scannerListProvider).value ?? const [];
     final scannerName = scanners
-            .cast<ScannerModel?>()
-            .firstWhere((s) => s?.id == algo.scannerId, orElse: () => null)
-            ?.name ??
+        .cast<ScannerModel?>()
+        .firstWhere((s) => s?.id == algo.scannerId, orElse: () => null)
+        ?.name ??
         algo.scannerId;
 
     final asyncRuns = ref.watch(algoRunsListProvider(algo.id));
@@ -137,7 +148,7 @@ class _AlgoDetailScreenState extends ConsumerState<AlgoDetailScreen> {
               _buildOverviewTab(context, algo, scannerName, activeRun),
               asyncRuns.when(
                 loading: () =>
-                    const Center(child: CircularProgressIndicator()),
+                const Center(child: CircularProgressIndicator()),
                 error: (e, _) => Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -155,7 +166,7 @@ class _AlgoDetailScreenState extends ConsumerState<AlgoDetailScreen> {
               ),
               asyncCalls.when(
                 loading: () =>
-                    const Center(child: CircularProgressIndicator()),
+                const Center(child: CircularProgressIndicator()),
                 error: (e, _) => Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -171,6 +182,11 @@ class _AlgoDetailScreenState extends ConsumerState<AlgoDetailScreen> {
                 ),
                 data: (calls) => CallsListView(
                   calls: calls,
+                  emptyMessage:
+                  'No RA calls yet. This algo is signal-only: it does not '
+                      'place orders or create calls until stop-loss and target '
+                      'rules are configured. See its signals in Overview and '
+                      'History.',
                   onCallTap: (call) => Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -187,11 +203,11 @@ class _AlgoDetailScreenState extends ConsumerState<AlgoDetailScreen> {
   }
 
   Widget _buildOverviewTab(
-    BuildContext context,
-    AlgoModel algo,
-    String scannerName,
-    AlgoRunModel? run,
-  ) {
+      BuildContext context,
+      AlgoModel algo,
+      String scannerName,
+      AlgoRunModel? run,
+      ) {
     final palette = context.palette;
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -261,15 +277,15 @@ class _AlgoDetailScreenState extends ConsumerState<AlgoDetailScreen> {
                 items: const [50, 100, 200, 500, 1000]
                     .map(
                       (n) => DropdownMenuItem(
-                        value: n,
-                        child: Text(
-                          '$n',
-                          style: AppTypography.bodyMedium.copyWith(
-                            color: palette.textPrimary,
-                          ),
-                        ),
+                    value: n,
+                    child: Text(
+                      '$n',
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: palette.textPrimary,
                       ),
-                    )
+                    ),
+                  ),
+                )
                     .toList(),
                 onChanged: (v) {
                   if (v != null) setState(() => _limit = v);
@@ -378,7 +394,7 @@ class _AlgoDetailScreenState extends ConsumerState<AlgoDetailScreen> {
                     ),
                   ],
                 ),
-                StatusBadge.bullish(r.status.toUpperCase()),
+                StatusBadge.runStatus(r.status),
               ],
             ),
           ),

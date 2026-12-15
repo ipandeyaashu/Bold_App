@@ -46,27 +46,27 @@ class CallSummaryCard extends StatelessWidget {
                   backgroundColor: palette.elevatedSurface,
                   child: (call.logoUrl != null && call.logoUrl!.isNotEmpty)
                       ? ClipOval(
-                          child: Image.network(
-                            call.logoUrl!,
-                            width: 36,
-                            height: 36,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Text(
-                              call.symbol.isNotEmpty ? call.symbol[0] : '?',
-                              style: AppTypography.titleMedium.copyWith(
-                                color: palette.textPrimary,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                        )
-                      : Text(
-                          call.symbol.isNotEmpty ? call.symbol[0] : '?',
-                          style: AppTypography.titleMedium.copyWith(
-                            color: palette.textPrimary,
-                            fontSize: 14,
-                          ),
+                    child: Image.network(
+                      call.logoUrl!,
+                      width: 36,
+                      height: 36,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Text(
+                        call.symbol.isNotEmpty ? call.symbol[0] : '?',
+                        style: AppTypography.titleMedium.copyWith(
+                          color: palette.textPrimary,
+                          fontSize: 14,
                         ),
+                      ),
+                    ),
+                  )
+                      : Text(
+                    call.symbol.isNotEmpty ? call.symbol[0] : '?',
+                    style: AppTypography.titleMedium.copyWith(
+                      color: palette.textPrimary,
+                      fontSize: 14,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -174,10 +174,15 @@ class CallsListView extends StatefulWidget {
   final List<CallModel> calls;
   final ValueChanged<CallModel> onCallTap;
 
+  /// Shown when there are no calls for the selected status. Defaults to
+  /// "No live calls yet." / "No exited calls yet."
+  final String? emptyMessage;
+
   const CallsListView({
     super.key,
     required this.calls,
     required this.onCallTap,
+    this.emptyMessage,
   });
 
   @override
@@ -227,15 +232,15 @@ class _CallsListViewState extends State<CallsListView> {
                 items: const [20, 50, 100, 500]
                     .map(
                       (n) => DropdownMenuItem(
-                        value: n,
-                        child: Text(
-                          '$n/pg',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: palette.textPrimary,
-                          ),
-                        ),
+                    value: n,
+                    child: Text(
+                      '$n/pg',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: palette.textPrimary,
                       ),
-                    )
+                    ),
+                  ),
+                )
                     .toList(),
                 onChanged: (v) {
                   if (v != null) setState(() => _pageSize = v);
@@ -247,21 +252,23 @@ class _CallsListViewState extends State<CallsListView> {
         Expanded(
           child: filtered.isEmpty
               ? Center(
-                  child: Text(
-                    'No ${_selectedStatus.label.toLowerCase()} calls yet.',
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: palette.textSecondary,
-                    ),
-                  ),
-                )
+            child: Text(
+              widget.emptyMessage ??
+                  'No ${_selectedStatus.label.toLowerCase()} calls yet.',
+              textAlign: TextAlign.center,
+              style: AppTypography.bodyMedium.copyWith(
+                color: palette.textSecondary,
+              ),
+            ),
+          )
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                  itemCount: filtered.length,
-                  itemBuilder: (_, i) => CallSummaryCard(
-                    call: filtered[i],
-                    onTap: () => widget.onCallTap(filtered[i]),
-                  ),
-                ),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            itemCount: filtered.length,
+            itemBuilder: (_, i) => CallSummaryCard(
+              call: filtered[i],
+              onTap: () => widget.onCallTap(filtered[i]),
+            ),
+          ),
         ),
       ],
     );

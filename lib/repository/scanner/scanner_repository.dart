@@ -6,6 +6,10 @@ import '../../model/calls/call_models.dart';
 import '../../model/scanner/scanner_models.dart';
 import '../auth/auth_repository.dart';
 
+/// Runs fetch quotes in paced batches (>= 1.1 s apart, 50 tokens each), so a
+/// big run can take well over the default 20 s.
+const kRunTimeout = Duration(seconds: 120);
+
 class ScannerRepository {
   ScannerRepository({required ApiClient client, required AuthRepository auth})
       : _client = client,
@@ -23,7 +27,7 @@ class ScannerRepository {
 
     final json = await _guard(() => _auth.authorized(
           (headers) => _client.getJson(url, headers: headers),
-        ));
+    ));
     try {
       return ScannerListPage.fromJson(json);
     } on FormatException catch (e, st) {
@@ -36,10 +40,10 @@ class ScannerRepository {
   Future<ScannerModel> getScanner(String scannerId) async {
     final json = await _guard(() => _auth.authorized(
           (headers) => _client.getJson(
-            ApiEndpoints.scannerById(scannerId),
-            headers: headers,
-          ),
-        ));
+        ApiEndpoints.scannerById(scannerId),
+        headers: headers,
+      ),
+    ));
     try {
       return ScannerModel.fromJson(json);
     } on FormatException catch (e, st) {
@@ -62,11 +66,11 @@ class ScannerRepository {
     };
     final json = await _guard(() => _auth.authorized(
           (headers) => _client.postJson(
-            ApiEndpoints.liveScanners,
-            body,
-            headers: headers,
-          ),
-        ));
+        ApiEndpoints.liveScanners,
+        body,
+        headers: headers,
+      ),
+    ));
     try {
       return ScannerModel.fromJson(json);
     } on FormatException catch (e, st) {
@@ -77,12 +81,12 @@ class ScannerRepository {
 
   /// PATCH /api/v1/scanners/{scanner_id}
   Future<ScannerModel> updateScanner(
-    String scannerId, {
-    String? name,
-    String? description,
-    ScannerCriteria? criteria,
-    bool? isActive,
-  }) async {
+      String scannerId, {
+        String? name,
+        String? description,
+        ScannerCriteria? criteria,
+        bool? isActive,
+      }) async {
     final body = <String, dynamic>{
       if (name != null) 'name': name.trim(),
       if (description != null)
@@ -92,11 +96,11 @@ class ScannerRepository {
     };
     final json = await _guard(() => _auth.authorized(
           (headers) => _client.patchJson(
-            ApiEndpoints.scannerById(scannerId),
-            body,
-            headers: headers,
-          ),
-        ));
+        ApiEndpoints.scannerById(scannerId),
+        body,
+        headers: headers,
+      ),
+    ));
     try {
       return ScannerModel.fromJson(json);
     } on FormatException catch (e, st) {
@@ -109,10 +113,10 @@ class ScannerRepository {
   Future<void> deleteScanner(String scannerId) async {
     await _guard(() => _auth.authorized(
           (headers) => _client.deleteJson(
-            ApiEndpoints.scannerById(scannerId),
-            headers: headers,
-          ),
-        ));
+        ApiEndpoints.scannerById(scannerId),
+        headers: headers,
+      ),
+    ));
   }
 
   /// POST /api/v1/scanners/{scanner_id}/run?limit=..
@@ -121,8 +125,9 @@ class ScannerRepository {
         .replace(queryParameters: {'limit': '$limit'})
         .toString();
     final json = await _guard(() => _auth.authorized(
-          (headers) => _client.postJson(url, const {}, headers: headers),
-        ));
+          (headers) => _client.postJson(url, const {},
+          headers: headers, timeout: kRunTimeout),
+    ));
     try {
       return ScannerRunModel.fromJson(json);
     } on FormatException catch (e, st) {
@@ -133,15 +138,15 @@ class ScannerRepository {
 
   /// GET /api/v1/scanners/{scanner_id}/runs?limit=..
   Future<List<ScannerRunModel>> listRuns(
-    String scannerId, {
-    int limit = 20,
-  }) async {
+      String scannerId, {
+        int limit = 20,
+      }) async {
     final url = Uri.parse(ApiEndpoints.scannerRuns(scannerId))
         .replace(queryParameters: {'limit': '$limit'})
         .toString();
     final list = await _guard(() => _auth.authorized(
           (headers) => _client.getJsonList(url, headers: headers),
-        ));
+    ));
     return list
         .whereType<Map<String, dynamic>>()
         .map(ScannerRunModel.fromJson)
@@ -150,21 +155,21 @@ class ScannerRepository {
 
   /// GET /api/v1/scanners/{scanner_id}/calls?page=..&page_size=..&status=..
   Future<CallListPage> listCalls(
-    String scannerId, {
-    CallStatus? status,
-    int page = 1,
-    int pageSize = 50,
-  }) async {
+      String scannerId, {
+        CallStatus? status,
+        int page = 1,
+        int pageSize = 50,
+      }) async {
     final url = Uri.parse(ApiEndpoints.scannerCalls(scannerId))
         .replace(queryParameters: {
-          'page': '$page',
-          'page_size': '$pageSize',
-          if (status != null) 'status': status.apiValue,
-        })
+      'page': '$page',
+      'page_size': '$pageSize',
+      if (status != null) 'status': status.apiValue,
+    })
         .toString();
     final json = await _guard(() => _auth.authorized(
           (headers) => _client.getJson(url, headers: headers),
-        ));
+    ));
     try {
       return CallListPage.fromJson(json);
     } on FormatException catch (e, st) {
