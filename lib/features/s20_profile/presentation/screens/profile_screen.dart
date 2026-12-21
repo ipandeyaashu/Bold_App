@@ -14,6 +14,7 @@ import '../../../../model/subscription/user_subscription.dart';
 import '../../../../model/user/user_profile.dart';
 import '../../../s19_billing/providers/subscription_provider.dart';
 import '../../providers/profile_provider.dart';
+import '../../../s22_kyc/presentation/screens/kyc_screens.dart';
 import '../../../../core/theme/app_text.dart';
 
 
@@ -401,6 +402,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 34),
             child: Column(
               children: [
+                KycSection(userId: p.id),
+                const SizedBox(height: 16),
                 _field(
                   icon: Icons.person_outline_rounded,
                   controller: _nameC,
