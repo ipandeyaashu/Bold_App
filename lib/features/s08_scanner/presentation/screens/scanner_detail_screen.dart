@@ -82,13 +82,30 @@ class ScannerDetailScreen extends ConsumerWidget {
   }
 }
 
-class _Results extends StatelessWidget {
+class _Results extends StatefulWidget {
   final List<ScannerRunModel> runs;
   const _Results(this.runs);
 
   @override
+  State<_Results> createState() => _ResultsState();
+}
+
+class _ResultsState extends State<_Results> {
+  static const _pageSize = 10;
+  int _visibleCount = _pageSize;
+
+  @override
+  void didUpdateWidget(covariant _Results oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldLatestId = oldWidget.runs.isEmpty ? null : oldWidget.runs.first.id;
+    final newLatestId = widget.runs.isEmpty ? null : widget.runs.first.id;
+    if (oldLatestId != newLatestId) _visibleCount = _pageSize;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final runs = widget.runs;
     if (runs.isEmpty) {
       return InsightCard(
           title: 'Scan results',
@@ -104,6 +121,11 @@ class _Results extends StatelessWidget {
         .take(8)
         .map((r) => MapEntry(r.title, r.change!))
         .toList();
+    final shownCount =
+        rows.length < _visibleCount ? rows.length : _visibleCount;
+    final remainingCount = rows.length - shownCount;
+    final nextPageCount =
+        remainingCount < _pageSize ? remainingCount : _pageSize;
     return Column(children: [
       if (oldestFirst.length > 1)
         InsightCard(
@@ -126,10 +148,40 @@ class _Results extends StatelessWidget {
         InsightCard(
           title: 'Latest matches (${latest.matchedCount})',
           child: Column(children: [
-            for (final r in rows.take(20)) ResultTile(r),
-            if (rows.length > 20)
-              Text('Showing 20 of ${rows.length}',
-                  style: AppTypography.labelSmall.copyWith(color: p.textSecondary)),
+            for (final r in rows.take(shownCount)) ResultTile(r),
+            if (rows.length > _pageSize) ...[
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Showing $shownCount of ${rows.length}',
+                  style:
+                      AppTypography.labelSmall.copyWith(color: p.textSecondary),
+                ),
+              ),
+              if (_visibleCount > _pageSize)
+                TextButton.icon(
+                  onPressed: () => setState(() => _visibleCount = _pageSize),
+                  icon: const Icon(Icons.expand_less_rounded),
+                  label: const Text('Show less'),
+                  style: TextButton.styleFrom(foregroundColor: p.textPrimary),
+                ),
+              if (remainingCount > 0)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => setState(() {
+                      _visibleCount += nextPageCount;
+                    }),
+                    icon: const Icon(Icons.expand_more_rounded),
+                    label: Text('Show $nextPageCount more'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: p.textPrimary,
+                      side: BorderSide(color: p.border),
+                      shape: const StadiumBorder(),
+                    ),
+                  ),
+                ),
+            ],
           ]),
         ),
       if (latest.quoteSummary.isNotEmpty)

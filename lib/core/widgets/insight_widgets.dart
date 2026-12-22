@@ -21,6 +21,16 @@ String prettyValue(dynamic v) {
   return '$v';
 }
 
+String _prettyQuoteSummaryValue(String key, dynamic value) {
+  if (key == 'quote_received_at' && value is String) {
+    final timestamp = DateTime.tryParse(value);
+    if (timestamp != null) {
+      return DateFormat('dd MMM, HH:mm').format(timestamp.toLocal());
+    }
+  }
+  return prettyValue(value);
+}
+
 String runStatus(String s) {
   final l = s.toLowerCase();
   if (l.contains('stale')) return 'Earlier data';
@@ -414,7 +424,7 @@ class KeyValueList extends StatelessWidget {
             Text(prettyKey(e.key),
                 style: AppTypography.bodySmall.copyWith(color: p.textSecondary)),
             Flexible(
-              child: Text(prettyValue(e.value),
+              child: Text(_prettyQuoteSummaryValue(e.key, e.value),
                   textAlign: TextAlign.right,
                   style: AppTypography.bodySmall.copyWith(
                       color: p.textPrimary, fontWeight: FontWeight.w600)),

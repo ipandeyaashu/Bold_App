@@ -117,6 +117,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
     final info = data.segment(segment);
     final live = info.liveCalls;
     final exited = info.exitedCalls;
+    final displayedCallCount = live.length + exited.length;
 
     return [
       if (failed) ...[
@@ -131,6 +132,17 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
         selected: segment,
         onSelected: (s) => setState(() => _picked = s),
       ),
+      if (displayedCallCount < info.total) ...[
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'Showing $displayedCallCount of ${info.total} calls',
+            style: AppTypography.bodySmall
+                .copyWith(color: palette.textSecondary),
+          ),
+        ),
+      ],
       const SizedBox(height: 24),
       const _SectionTitle('Live calls'),
       const SizedBox(height: 12),
