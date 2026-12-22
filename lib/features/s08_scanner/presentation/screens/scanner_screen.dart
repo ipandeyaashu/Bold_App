@@ -2,354 +2,156 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/network/api_client.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_system_ui.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/theme_palette.dart';
-import '../../../../core/widgets/app_dialog.dart';
 import '../../../../core/widgets/app_drawer.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/curved_header.dart';
-import '../../../../core/widgets/status_badge.dart';
-import '../../../../core/widgets/top_snackbar.dart';
+import '../../../../core/widgets/insight_widgets.dart';
 import '../../../../model/scanner/scanner_models.dart';
 import '../../providers/scanner_provider.dart';
 import 'scanner_detail_screen.dart';
-import 'scanner_form_screen.dart';
 
-/// S08 — Scanner List backed by live `/api/v1/scanners`.
-class ScannerScreen extends ConsumerStatefulWidget {
+/// Readable summary of a scanner's filters.
+List<String> scannerFilters(ScannerCriteria c) {
+  final nf = NumberFormat('#,##0.##');
+  return [
+    if (c.segment != null) c.segment!.label,
+    if (c.exchange != null && c.exchange!.isNotEmpty) c.exchange!,
+    if (c.instrumentTypes != null && c.instrumentTypes!.isNotEmpty)
+      c.instrumentTypes!.join(', '),
+    if (c.symbolContains != null && c.symbolContains!.isNotEmpty)
+      'Name contains "${c.symbolContains}"',
+    if (c.underlyingSymbol != null && c.underlyingSymbol!.isNotEmpty)
+      'Underlying ${c.underlyingSymbol}',
+    if (c.optionType != null) c.optionType!.label,
+    if (c.minPrice != null && c.maxPrice != null)
+      'Price ₹${nf.format(c.minPrice)} – ₹${nf.format(c.maxPrice)}'
+    else if (c.minPrice != null)
+      'Price above ₹${nf.format(c.minPrice)}'
+    else if (c.maxPrice != null)
+        'Price below ₹${nf.format(c.maxPrice)}',
+    if (c.minChangePercent != null) 'Change ≥ ${nf.format(c.minChangePercent)}%',
+    if (c.maxChangePercent != null) 'Change ≤ ${nf.format(c.maxChangePercent)}%',
+    if (c.minVolume != null) 'Volume ≥ ${NumberFormat.compact().format(c.minVolume)}',
+    if (c.activeOnly) 'Active instruments only',
+  ];
+}
+
+/// Scanners tab: read-only list from `GET /scanners`.
+class ScannerScreen extends ConsumerWidget {
   final bool showBackButton;
-
   const ScannerScreen({super.key, this.showBackButton = false});
 
   @override
-  ConsumerState<ScannerScreen> createState() => _ScannerScreenState();
-}
-
-class _ScannerScreenState extends ConsumerState<ScannerScreen> {
-  int _pageSize = 50;
-
-  Future<void> _confirmDelete(ScannerModel scanner) async {
-    final ok = await AppDialogs.confirm(
-      context,
-      title: 'Delete scanner?',
-      message: 'This removes "${scanner.name}" from your saved scanners.',
-      confirmText: 'Delete',
-      icon: Icons.delete_outline_rounded,
-      destructive: true,
-    );
-    if (!ok || !mounted) return;
-    try {
-      await ref.read(scannerListProvider.notifier).delete(scanner.id);
-    } on ApiException catch (e) {
-      if (mounted) TopSnackBar.show(context, e.message, isError: true);
-    }
-  }
-
-  Future<void> _toggleActive(ScannerModel scanner) async {
-    try {
-      await ref.read(scannerListProvider.notifier).toggleActive(scanner);
-    } on ApiException catch (e) {
-      if (mounted) TopSnackBar.show(context, e.message, isError: true);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final asyncScanners = ref.watch(scannerListProvider);
-    final df = DateFormat('dd MMM, HH:mm');
-
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final scanners = ref.watch(scannerListProvider);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppSystemUi.styleFor(context),
       child: Scaffold(
-        backgroundColor: palette.background,
+        backgroundColor: p.background,
         drawer: const AppDrawer(),
-        floatingActionButton: FloatingActionButton.extended(
-          heroTag: 'scanner_fab',
-          backgroundColor: palette.bullish,
-          foregroundColor: AppColors.onBullish,
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const ScannerFormScreen()),
+        body: Column(children: [
+          CurvedHeader(
+            title: 'Scanners',
+            subtitle: 'Ready-made market filters',
+            onBack: showBackButton ? () => Navigator.maybePop(context) : null,
           ),
-          icon: const Icon(Icons.add),
-          label: const Text('New Scanner'),
-        ),
-        body: Column(
-          children: [
-            CurvedHeader(
-              title: 'Scanners',
-              subtitle: 'Filter live markets',
-              onBack: widget.showBackButton
-                  ? () => Navigator.maybePop(context)
-                  : null,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Saved Scanners',
-                    style: AppTypography.titleMedium.copyWith(
-                      color: palette.textPrimary,
-                    ),
-                  ),
-                  DropdownButton<int>(
-                    value: _pageSize,
-                    underline: const SizedBox.shrink(),
-                    dropdownColor: palette.surface,
-                    items: const [20, 50, 100, 200]
-                        .map(
-                          (n) => DropdownMenuItem(
-                            value: n,
-                            child: Text(
-                              '$n/pg',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: palette.textPrimary,
-                              ),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                      onChanged: (v) {
-                        if (v == null) return;
-                        setState(() => _pageSize = v);
-                        ref
-                            .read(scannerListProvider.notifier)
-                            .refresh(page: 1, pageSize: v);
-                      },
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: asyncScanners.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '$e',
-                    textAlign: TextAlign.center,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: palette.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextButton(
-                    onPressed: () => ref
-                        .read(scannerListProvider.notifier)
-                        .refresh(pageSize: _pageSize),
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          data: (scanners) => RefreshIndicator(
-            onRefresh: () => ref
-                .read(scannerListProvider.notifier)
-                .refresh(pageSize: _pageSize),
-            child: scanners.isEmpty
-                ? ListView(
-                    children: [
-                      const SizedBox(height: 160),
-                      Center(
-                        child: Text(
-                          'No scanners yet. Tap New Scanner to create one.',
-                          style: AppTypography.bodyMedium.copyWith(
-                            color: palette.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-                    itemCount: scanners.length,
-                    itemBuilder: (_, i) {
-                      final s = scanners[i];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: BoldCard(
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  ScannerDetailScreen(scannerId: s.id),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      s.name,
-                                      style:
-                                          AppTypography.titleMedium.copyWith(
-                                        color: palette.textPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                  Switch(
-                                    value: s.isActive,
-                                    onChanged: (_) => _toggleActive(s),
-                                  ),
-                                ],
-                              ),
-                              if (s.description != null) ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  s.description!,
-                                  style: AppTypography.bodySmall.copyWith(
-                                    color: palette.textSecondary,
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: [
-                                  if (s.criteria.segment != null)
-                                    StatusBadge.neutral(
-                                      s.criteria.segment!.label,
-                                    ),
-                                  if (s.criteria.exchange != null)
-                                    StatusBadge.neutral(s.criteria.exchange!),
-                                  if (s.criteria.optionType != null)
-                                    StatusBadge.bullish(
-                                      s.criteria.optionType!.apiValue,
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                'Updated ${df.format(s.updatedAt)} · Created ${df.format(s.createdAt)}',
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: palette.textSecondary,
-                                ),
-                              ),
-                              Divider(height: 20, color: palette.divider),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  TextButton.icon(
-                                    onPressed: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => ScannerDetailScreen(
-                                          scannerId: s.id,
-                                          initialTab: 0,
-                                        ),
-                                      ),
-                                    ),
-                                    icon: Icon(
-                                      Icons.play_arrow_rounded,
-                                      size: 18,
-                                      color: palette.bullishText,
-                                    ),
-                                    label: Text(
-                                      'Run',
-                                      style: TextStyle(
-                                        color: palette.bullishText,
-                                      ),
-                                    ),
-                                  ),
-                                  TextButton.icon(
-                                    onPressed: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            ScannerFormScreen(existing: s),
-                                      ),
-                                    ),
-                                    icon: Icon(
-                                      Icons.edit_outlined,
-                                      size: 18,
-                                      color: palette.textPrimary,
-                                    ),
-                                    label: Text(
-                                      'Edit',
-                                      style: TextStyle(
-                                        color: palette.textPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                  TextButton.icon(
-                                    onPressed: () => _confirmDelete(s),
-                                    icon: Icon(
-                                      Icons.delete_outline_rounded,
-                                      size: 18,
-                                      color: palette.bearishText,
-                                    ),
-                                    label: Text(
-                                      'Delete',
-                                      style: TextStyle(
-                                        color: palette.bearishText,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => ref.read(scannerListProvider.notifier).refresh(),
+              child: scanners.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => _Message(
+                  icon: Icons.cloud_off_rounded,
+                  text: 'Could not load scanners.\nPull down to try again.',
+                ),
+                data: (list) => list.isEmpty
+                    ? const _Message(
+                    icon: Icons.radar_rounded,
+                    text: 'No scanners are available yet.')
+                    : ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                  itemCount: list.length,
+                  itemBuilder: (_, i) => _ScannerCard(list[i]),
                 ),
               ),
             ),
-            _buildPaginationBar(context),
-          ],
-        ),
+          ),
+        ]),
       ),
     );
   }
+}
 
-  Widget _buildPaginationBar(BuildContext context) {
-    final notifier = ref.read(scannerListProvider.notifier);
-    final page = notifier.currentPage;
-    final total = notifier.total;
-    final totalPages = (total / _pageSize).ceil().clamp(1, 9999);
-    if (total <= _pageSize && page == 1) return const SizedBox.shrink();
-    final palette = context.palette;
+class _ScannerCard extends ConsumerWidget {
+  final ScannerModel s;
+  const _ScannerCard(this.s);
 
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final latest = ref.watch(scannerRunsListProvider(s.id)).value?.firstOrNull;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          TextButton(
-            onPressed: page > 1
-                ? () => notifier.refresh(page: page - 1, pageSize: _pageSize)
-                : null,
-            child: const Text('Previous'),
-          ),
-          Text(
-            'Page $page of $totalPages',
-            style: AppTypography.labelSmall.copyWith(
-              color: palette.textSecondary,
+      padding: const EdgeInsets.only(bottom: 14),
+      child: BoldCard(
+        onTap: () => Navigator.push(context,
+            MaterialPageRoute<void>(builder: (_) => ScannerDetailScreen(scanner: s))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+              child: Text(s.name,
+                  style: AppTypography.titleMedium.copyWith(color: p.textPrimary)),
             ),
-          ),
-          TextButton(
-            onPressed: notifier.hasNextPage
-                ? () => notifier.refresh(page: page + 1, pageSize: _pageSize)
-                : null,
-            child: const Text('Next'),
-          ),
-        ],
+            s.isActive
+                ? Pill('Live', p.bullishText, icon: Icons.circle)
+                : Pill('Paused', p.warningText),
+          ]),
+          if ((s.description ?? '').isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(s.description!,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodySmall.copyWith(color: p.textSecondary)),
+          ],
+          const SizedBox(height: 12),
+          FilterChips(scannerFilters(s.criteria), max: 3),
+          const SizedBox(height: 14),
+          Row(children: [
+            Icon(Icons.track_changes_rounded, size: 16, color: p.textSecondary),
+            const SizedBox(width: 6),
+            Text(
+                latest == null
+                    ? 'No scan yet'
+                    : '${latest.matchedCount} matches · ${DateFormat('dd MMM, HH:mm').format(latest.createdAt.toLocal())}',
+                style: AppTypography.labelSmall.copyWith(color: p.textSecondary)),
+            const Spacer(),
+            Icon(Icons.chevron_right_rounded, color: p.textSecondary),
+          ]),
+        ]),
       ),
     );
+  }
+}
+
+class _Message extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _Message({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
+      const SizedBox(height: 120),
+      Icon(icon, size: 44, color: p.textSecondary),
+      const SizedBox(height: 12),
+      Text(text,
+          textAlign: TextAlign.center,
+          style: AppTypography.bodyMedium.copyWith(color: p.textSecondary)),
+    ]);
   }
 }

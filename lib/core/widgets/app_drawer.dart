@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../features/s04_dashboard/providers/home_provider.dart';
+import '../../navigation/main_tab_provider.dart';
 import '../../repository/auth/auth_repository.dart';
 import '../../repository/user/user_repository.dart';
 import '../network/api_client.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_typography.dart';
 import '../theme/theme_palette.dart';
 import '../theme/theme_provider.dart';
 import 'app_dialog.dart';
+import 'curved_header.dart';
+import 'gradient_background.dart';
 import 'top_snackbar.dart';
+import 'user_avatar.dart';
 
 /// Side menu opened by the hamburger icon in [CurvedHeader].
 class AppDrawer extends ConsumerStatefulWidget {
@@ -20,6 +26,29 @@ class AppDrawer extends ConsumerStatefulWidget {
 class _AppDrawerState extends ConsumerState<AppDrawer> {
   bool _loggingOut = false;
   bool _appearanceExpanded = false;
+  late final DrawerOpenNotifier _drawerOpen;
+
+  // The drawer is only built while it is visible, so these two methods tell
+  // the main scaffold when to hide and show the bottom bar.
+  @override
+  void initState() {
+    super.initState();
+    _drawerOpen = ref.read(drawerOpenProvider.notifier);
+    _setOpen(true);
+  }
+
+  @override
+  void dispose() {
+    _setOpen(false);
+    super.dispose();
+  }
+
+  /// Providers cannot change during a build, so wait for the frame to end.
+  void _setOpen(bool open) {
+    final notifier = _drawerOpen;
+    WidgetsBinding.instance.addPostFrameCallback((_) => notifier.set(open));
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
 
   Future<void> _logout() async {
     final ok = await AppDialogs.confirm(
@@ -78,22 +107,146 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
     }
   }
 
+  void _open(String route) {
+    // Taken before pop: this drawer is gone when the screen is closed.
+    final container = ProviderScope.containerOf(context, listen: false);
+    Navigator.pop(context);
+    Navigator.pushNamed(context, route).then((_) {
+      // Name, photo or plan may have changed there.
+      if (route == '/profile' || route == '/subscription') {
+        container.invalidate(homeProvider);
+      }
+    });
+  }
+
   Widget _item(IconData icon, String label, String route) {
     return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 24),
       leading: Icon(icon),
       title: Text(label),
-      onTap: () {
-        Navigator.pop(context);
-        Navigator.pushNamed(context, route);
-      },
+      onTap: () => _open(route),
+    );
+  }
+
+  /// Menu entries, always shown A → Z by their label.
+  List<Widget> _menu(BuildContext context) {
+    final entries = <String, Widget>{
+      'Watchlist':
+      _item(Icons.visibility_outlined, 'Watchlist', '/watchlist'),
+      'Portfolio':
+      _item(Icons.pie_chart_outline, 'Portfolio', '/portfolio'),
+      'Alerts':
+      _item(Icons.notifications_none_rounded, 'Alerts', '/alerts'),
+      'Subscription': _item(Icons.workspace_premium_outlined,
+          'Subscription', '/subscription'),
+      'Profile': _item(Icons.person_outline, 'Profile', '/profile'),
+      'Appearance': _buildAppearanceSection(context),
+    };
+    final labels = entries.keys.toList()..sort();
+    return [for (final label in labels) entries[label]!];
+  }
+
+  /// Centred photo, name and email, in a header as tall as [CurvedHeader].
+  Widget _buildHeader(BuildContext context) {
+    final home = ref.watch(homeProvider);
+    final user = home.value?.user;
+    final name = user?.fullName ?? '';
+    final title = name.isNotEmpty
+        ? name
+        : (home.isLoading ? 'Loading…' : 'Your account');
+    final email = user == null
+        ? null
+        : ref.watch(userEmailProvider(user.id)).value;
+
+    // A plain tap detector: an InkWell would tint the whole header grey.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _open('/profile'),
+      child: SizedBox(
+        height: CurvedHeader.height,
+        child: Stack(
+          children: [
+            const Positioned.fill(child: GradientHeaderBackground()),
+            Positioned.fill(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                    16, MediaQuery.paddingOf(context).top + 8, 16, 30),
+                // Shrinks instead of overflowing with large system fonts.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: 260,
+                    child: Column(
+                      children: [
+                        Stack(
+                          children: [
+                            UserAvatar(
+                              name: name,
+                              bytes: user?.imageBytes,
+                              url: user?.profileImage,
+                              size: 92,
+                            ),
+                            const Positioned(
+                              right: 0,
+                              bottom: 0,
+                              child: CircleAvatar(
+                                radius: 14,
+                                backgroundColor: AppColors.white,
+                                child: Icon(Icons.edit_outlined,
+                                    size: 16, color: AppColors.lightText),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.titleLarge.copyWith(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.white),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          email ?? 'View profile',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodyMedium
+                              .copyWith(color: AppColors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            // Curved edge, same as the screen header.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 30, // CurvedHeader strip (28) + 2
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.palette.surface,
+                  borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   String _modeLabel(ThemeMode mode) => switch (mode) {
-        ThemeMode.light => 'Light',
-        ThemeMode.dark => 'Dark',
-        ThemeMode.system => 'Auto',
-      };
+    ThemeMode.light => 'Light',
+    ThemeMode.dark => 'Dark',
+    ThemeMode.system => 'Auto',
+  };
 
   Widget _buildAppearanceSection(BuildContext context) {
     final palette = context.palette;
@@ -115,7 +268,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                   setState(() => _appearanceExpanded = !_appearanceExpanded),
               child: Padding(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 child: Row(
                   children: [
                     Icon(Icons.palette_outlined,
@@ -236,7 +389,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                         color: palette.textPrimary,
                         fontSize: 14.5,
                         fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.w400,
+                        selected ? FontWeight.w600 : FontWeight.w400,
                       ),
                     ),
                     if (subtitle != null) ...[
@@ -264,21 +417,17 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
   @override
   Widget build(BuildContext context) {
     return Drawer(
+      clipBehavior: Clip.antiAlias,
+      backgroundColor: context.palette.surface,
       child: SafeArea(
+        top: false, // the header paints behind the status bar
         child: Column(
           children: [
             Expanded(
+              // The header scrolls with the menu on short (landscape) screens.
               child: ListView(
-                children: [
-                  _item(Icons.visibility_outlined, 'Watchlist', '/watchlist'),
-                  _item(Icons.pie_chart_outline, 'Portfolio', '/portfolio'),
-                  _item(
-                      Icons.notifications_none_rounded, 'Alerts', '/alerts'),
-                  _item(Icons.workspace_premium_outlined, 'Subscription',
-                      '/subscription'),
-                  _item(Icons.person_outline, 'Profile', '/profile'),
-                  _buildAppearanceSection(context),
-                ],
+                padding: const EdgeInsets.only(bottom: 8),
+                children: [_buildHeader(context), ..._menu(context)],
               ),
             ),
             Divider(color: context.palette.divider),

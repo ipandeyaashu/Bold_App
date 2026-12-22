@@ -19,6 +19,8 @@ class ApiEndpoints {
   static const String forgotPasswordVerifyOtp = '$_api/auth/verify-otp';
   static const String resetPassword = '$_api/auth/reset-password';
 
+  static const String home = '$_api/home';
+
   // Research calls (live / exited)
   static const String instrumentsEquity = '$_api/instruments/equity';
   static const String instrumentsFo = '$_api/instruments/fo';

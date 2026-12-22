@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../features/s04_dashboard/providers/home_provider.dart';
 import '../features/s09_research/providers/research_provider.dart';
+import 'main_tab_provider.dart';
 import '../core/theme/app_system_ui.dart';
 import '../core/theme/theme_palette.dart';
 import '../core/widgets/coming_soon_screen.dart';
@@ -24,13 +26,11 @@ class MainScaffold extends ConsumerStatefulWidget {
 }
 
 class _MainScaffoldState extends ConsumerState<MainScaffold> {
-  int _currentIndex = 0;
-
   // ── Tab visibility flags ──────────────────────────────────────────────────
   // Set isLive: true  → shows the real screen.
   // Set isLive: false → shows ComingSoonScreen instead (original file untouched).
   static const List<Widget> _screens = [
-    TabGuard(label: 'Home',       isLive: false, child: HomeDashboardScreen()),
+    TabGuard(label: 'Home',       isLive: true, child: HomeDashboardScreen()),
     TabGuard(label: 'Scanner',    isLive: true, child: ScannerScreen()),
     TabGuard(label: 'Trade Desk', isLive: false, child: OptionsDeskScreen()),
     TabGuard(label: 'Algo Lab',   isLive: true, child: StrategyBuilderScreen()),
@@ -40,52 +40,59 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final currentIndex = ref.watch(mainTabProvider);
+    final drawerOpen = ref.watch(drawerOpenProvider);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppSystemUi.styleFor(context),
       child: Scaffold(
         body: IndexedStack(
-          index: _currentIndex,
+          index: currentIndex,
           children: _screens,
         ),
-        bottomNavigationBar: BottomNavigationBar(
-          currentIndex: _currentIndex,
+        // Hidden while the drawer is open, so the drawer is full height.
+        bottomNavigationBar: drawerOpen ? null : BottomNavigationBar(
+          currentIndex: currentIndex,
           onTap: (index) {
             // Research always starts on the category cards.
             ref.read(selectedCategoryProvider.notifier).close();
-            setState(() => _currentIndex = index);
+            // Coming back to Home reloads its data.
+            if (index == MainTabNotifier.home && currentIndex != index) {
+              ref.invalidate(homeProvider);
+            }
+            ref.read(mainTabProvider.notifier).select(index);
           },
           selectedItemColor: palette.bullishText,
           unselectedItemColor: palette.textSecondary,
           backgroundColor: palette.surface,
           type: BottomNavigationBarType.fixed,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.dashboard_outlined),
-            activeIcon: Icon(Icons.dashboard),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.radar_outlined),
-            activeIcon: Icon(Icons.radar),
-            label: 'Scanner',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.candlestick_chart_outlined),
-            activeIcon: Icon(Icons.candlestick_chart),
-            label: 'Trade Desk',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.auto_awesome_outlined),
-            activeIcon: Icon(Icons.auto_awesome),
-            label: 'Algo Lab',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.psychology_outlined),
-            activeIcon: Icon(Icons.psychology),
-            label: 'Research',
-          ),
-        ],
-      ),
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(Icons.dashboard_outlined),
+              activeIcon: Icon(Icons.dashboard),
+              label: 'Home',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.radar_outlined),
+              activeIcon: Icon(Icons.radar),
+              label: 'Scanner',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.candlestick_chart_outlined),
+              activeIcon: Icon(Icons.candlestick_chart),
+              label: 'Trade Desk',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.auto_awesome_outlined),
+              activeIcon: Icon(Icons.auto_awesome),
+              label: 'Algo Lab',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.psychology_outlined),
+              activeIcon: Icon(Icons.psychology),
+              label: 'Research',
+            ),
+          ],
+        ),
       ),
     );
   }

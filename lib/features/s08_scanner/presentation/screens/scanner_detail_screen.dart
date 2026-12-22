@@ -2,405 +2,145 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_system_ui.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/theme_palette.dart';
-import '../../../../core/widgets/bold_button.dart';
-import '../../../../core/widgets/bold_card.dart';
-import '../../../../core/widgets/gradient_background.dart';
-import '../../../../core/widgets/status_badge.dart';
-import '../../../../core/widgets/top_snackbar.dart';
+import '../../../../core/widgets/curved_header.dart';
+import '../../../../core/widgets/insight_widgets.dart';
 import '../../../../model/scanner/scanner_models.dart';
-import '../../../../repository/scanner/scanner_repository.dart';
-import '../../../s15_signals/presentation/screens/call_detail_screen.dart';
-import '../../../s15_signals/presentation/widgets/call_card.dart';
 import '../../providers/scanner_provider.dart';
-import 'scanner_form_screen.dart';
+import 'scanner_screen.dart' show scannerFilters;
 
-/// Scanner Detail screen (S08) with Run Results, Run History, and Scanner Calls tabs.
-class ScannerDetailScreen extends ConsumerStatefulWidget {
-  final String scannerId;
-  final int initialTab;
-
-  const ScannerDetailScreen({
-    super.key,
-    required this.scannerId,
-    this.initialTab = 0,
-  });
+/// Scanner detail: filters, charts and results from `GET /scanners/{id}/runs`.
+class ScannerDetailScreen extends ConsumerWidget {
+  final ScannerModel scanner;
+  const ScannerDetailScreen({super.key, required this.scanner});
 
   @override
-  ConsumerState<ScannerDetailScreen> createState() =>
-      _ScannerDetailScreenState();
-}
-
-class _ScannerDetailScreenState extends ConsumerState<ScannerDetailScreen> {
-  int _limit = 200;
-  bool _running = false;
-  ScannerRunModel? _latestRun;
-
-  Future<void> _run(ScannerModel scanner) async {
-    setState(() => _running = true);
-    try {
-      final result = await ref
-          .read(scannerRepositoryProvider)
-          .runScanner(scanner.id, limit: _limit);
-      ref.invalidate(scannerRunsListProvider(scanner.id));
-      if (mounted) setState(() => _latestRun = result);
-    } on ApiException catch (e) {
-      if (e.isTimeout) {
-        // The server may still finish the run: reload history shortly.
-        ref.invalidate(scannerRunsListProvider(scanner.id));
-        if (mounted) {
-          TopSnackBar.show(
-            context,
-            'The run is taking longer than usual. Check History in a moment.',
-          );
-        }
-      } else if (mounted) {
-        TopSnackBar.show(context, e.message, isError: true);
-      }
-    } finally {
-      if (mounted) setState(() => _running = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final scanners = ref.watch(scannerListProvider).value ?? const [];
-    final scanner = scanners.cast<ScannerModel?>().firstWhere(
-          (s) => s?.id == widget.scannerId,
-      orElse: () => null,
-    );
-
-    if (scanner == null) {
-      return Scaffold(
-        backgroundColor: palette.background,
-        appBar: AppBar(title: const Text('Scanner')),
-        body: const Center(child: Text('Scanner not found.')),
-      );
-    }
-
-    final asyncRuns = ref.watch(scannerRunsListProvider(scanner.id));
-    final runs = asyncRuns.value ?? const [];
-    final activeRun = _latestRun ?? (runs.isNotEmpty ? runs.first : null);
-    final asyncCalls = ref.watch(scannerCallsProvider(scanner.id));
-
-    return DefaultTabController(
-      length: 3,
-      initialIndex: widget.initialTab,
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: AppSystemUi.styleFor(context),
-        child: Scaffold(
-          backgroundColor: palette.background,
-          appBar: AppBar(
-            flexibleSpace: const GradientHeaderBackground(),
-            backgroundColor: Colors.transparent,
-            foregroundColor: palette.onGradient,
-            title: Text(scanner.name),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.edit_outlined),
-                tooltip: 'Edit',
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ScannerFormScreen(existing: scanner),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final runs = ref.watch(scannerRunsListProvider(scanner.id));
+    final df = DateFormat('dd MMM, HH:mm');
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppSystemUi.styleFor(context),
+      child: Scaffold(
+        backgroundColor: p.background,
+        body: Column(children: [
+          CurvedHeader(
+            title: scanner.name,
+            subtitle: 'Scanner details',
+            showBell: false,
+            onBack: () => Navigator.maybePop(context),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () async =>
+                  ref.refresh(scannerRunsListProvider(scanner.id).future),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                children: [
+                  InsightCard(
+                    title: 'Overview',
+                    subtitle: scanner.description,
+                    child: Column(children: [
+                      Row(children: [
+                        StatTile('Matches now',
+                            '${runs.value?.firstOrNull?.matchedCount ?? '–'}'),
+                        StatTile('Scans', '${runs.value?.length ?? '–'}'),
+                        StatTile('Status', scanner.isActive ? 'Live' : 'Paused',
+                            color: scanner.isActive ? p.bullishText : p.warningText),
+                      ]),
+                      const SizedBox(height: 12),
+                      Text('Last updated ${df.format(scanner.updatedAt.toLocal())}',
+                          style: AppTypography.labelSmall
+                              .copyWith(color: p.textSecondary)),
+                    ]),
                   ),
-                ),
+                  runs.when(
+                    loading: () => const Padding(
+                        padding: EdgeInsets.all(40),
+                        child: Center(child: CircularProgressIndicator())),
+                    error: (_, __) => InsightCard(
+                        title: 'Scan results',
+                        child: Text('Could not load results. Pull down to retry.',
+                            style: AppTypography.bodySmall
+                                .copyWith(color: p.textSecondary))),
+                    data: (list) => _Results(list),
+                  ),
+                  InsightCard(
+                    title: 'What this scanner looks for',
+                    child: FilterChips(scannerFilters(scanner.criteria)),
+                  ),
+                ],
               ),
-            ],
-            bottom: TabBar(
-              labelColor: palette.onGradient,
-              unselectedLabelColor: palette.onGradient.withValues(alpha: 0.72),
-              indicatorColor: palette.onGradient,
-              tabs: const [
-                Tab(text: 'Results'),
-                Tab(text: 'History'),
-                Tab(text: 'Calls'),
-              ],
             ),
           ),
-          body: TabBarView(
-            children: [
-              _buildResultsTab(context, scanner, activeRun),
-              asyncRuns.when(
-                loading: () =>
-                const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('$e', style: AppTypography.bodyMedium),
-                      TextButton(
-                        onPressed: () =>
-                            ref.invalidate(scannerRunsListProvider(scanner.id)),
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
-                ),
-                data: (data) => _buildHistoryTab(context, data),
-              ),
-              asyncCalls.when(
-                loading: () =>
-                const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('$e', style: AppTypography.bodyMedium),
-                      TextButton(
-                        onPressed: () =>
-                            ref.invalidate(scannerCallsProvider(scanner.id)),
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
-                ),
-                data: (calls) => CallsListView(
-                  calls: calls,
-                  emptyMessage:
-                  'No RA calls are linked to this scanner. Scanner runs '
-                      'only filter market data; see matches in Results and '
-                      'History.',
-                  onCallTap: (call) => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CallDetailScreen(call: call),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        ]),
       ),
     );
   }
+}
 
-  Widget _buildResultsTab(
-      BuildContext context,
-      ScannerModel scanner,
-      ScannerRunModel? run,
-      ) {
-    final palette = context.palette;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        BoldCard(
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Run Limit (1–1000)', style: AppTypography.labelSmall),
-                    const SizedBox(height: 6),
-                    DropdownButton<int>(
-                      value: _limit,
-                      isExpanded: true,
-                      dropdownColor: palette.surface,
-                      underline: const SizedBox.shrink(),
-                      items: const [50, 100, 200, 500, 1000]
-                          .map(
-                            (n) => DropdownMenuItem(
-                          value: n,
-                          child: Text(
-                            '$n instruments',
-                            style: AppTypography.bodyMedium.copyWith(
-                              color: palette.textPrimary,
-                            ),
-                          ),
-                        ),
-                      )
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setState(() => _limit = v);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              BoldButton(
-                text: 'Run',
-                icon: Icons.play_arrow_rounded,
-                isLoading: _running,
-                onPressed: () => _run(scanner),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (run == null)
-          BoldCard(
-            child: Text(
-              'No runs yet. Tap Run to execute this scanner.',
-              style: AppTypography.bodyMedium.copyWith(
-                color: palette.textSecondary,
-              ),
-            ),
-          )
-        else ...[
-          BoldCard(
-            elevated: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Matched: ${run.matchedCount}',
-                      style: AppTypography.titleLarge.copyWith(
-                        color: palette.bullishText,
-                      ),
-                    ),
-                    StatusBadge.runStatus(run.status),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Quote Summary',
-                  style: AppTypography.labelSmall.copyWith(
-                    color: palette.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final entry in run.quoteSummary.entries)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.surface,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: palette.border),
-                        ),
-                        child: Text(
-                          '${entry.key}: ${entry.value}',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: palette.textPrimary,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Result Rows (${run.results.length})',
-            style: AppTypography.titleMedium.copyWith(
-              color: palette.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (run.results.isEmpty)
-            BoldCard(
-              child: Text(
-                'No result payload rows returned for this run.',
-                style: AppTypography.bodySmall.copyWith(
-                  color: palette.textSecondary,
-                ),
-              ),
-            )
-          else
-            for (final row in run.results)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: BoldCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final e in row.entries)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                e.key,
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: palette.textSecondary,
-                                ),
-                              ),
-                              Text(
-                                '${e.value}',
-                                style: AppTypography.tabularFigures.copyWith(
-                                  color: palette.textPrimary,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-        ],
-      ],
-    );
-  }
+class _Results extends StatelessWidget {
+  final List<ScannerRunModel> runs;
+  const _Results(this.runs);
 
-  Widget _buildHistoryTab(BuildContext context, List<ScannerRunModel> runs) {
-    final palette = context.palette;
-    final df = DateFormat('dd MMM yyyy, HH:mm');
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
     if (runs.isEmpty) {
-      return Center(
-        child: Text(
-          'No run history yet.',
-          style: AppTypography.bodyMedium.copyWith(
-            color: palette.textSecondary,
+      return InsightCard(
+          title: 'Scan results',
+          child: Text('This scanner has not produced a scan yet.',
+              style: AppTypography.bodySmall.copyWith(color: p.textSecondary)));
+    }
+    final latest = runs.first;
+    final df = DateFormat('dd MMM');
+    final oldestFirst = [...runs]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final rows = latest.results.map(ResultRow.from).toList();
+    final movers = (rows.where((r) => r.change != null).toList()
+      ..sort((a, b) => b.change!.abs().compareTo(a.change!.abs())))
+        .take(8)
+        .map((r) => MapEntry(r.title, r.change!))
+        .toList();
+    return Column(children: [
+      if (oldestFirst.length > 1)
+        InsightCard(
+          title: 'Matches over time',
+          subtitle: 'How many instruments passed each scan',
+          child: TrendChart(
+            values: [for (final r in oldestFirst) r.matchedCount.toDouble()],
+            color: p.bullish,
+            leftLabel: df.format(oldestFirst.first.createdAt.toLocal()),
+            rightLabel: df.format(oldestFirst.last.createdAt.toLocal()),
           ),
         ),
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: runs.length,
-      itemBuilder: (_, i) {
-        final r = runs[i];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: BoldCard(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${r.matchedCount} matched',
-                      style: AppTypography.titleMedium.copyWith(
-                        color: palette.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      df.format(r.createdAt),
-                      style: AppTypography.bodySmall.copyWith(
-                        color: palette.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                StatusBadge.runStatus(r.status),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+      if (movers.isNotEmpty)
+        InsightCard(
+          title: 'Biggest movers',
+          subtitle: 'Price change in the latest scan',
+          child: MoverBars(movers),
+        ),
+      if (rows.isNotEmpty)
+        InsightCard(
+          title: 'Latest matches (${latest.matchedCount})',
+          child: Column(children: [
+            for (final r in rows.take(20)) ResultTile(r),
+            if (rows.length > 20)
+              Text('Showing 20 of ${rows.length}',
+                  style: AppTypography.labelSmall.copyWith(color: p.textSecondary)),
+          ]),
+        ),
+      if (latest.quoteSummary.isNotEmpty)
+        InsightCard(title: 'Market snapshot', child: KeyValueList(latest.quoteSummary)),
+      InsightCard(
+        title: 'Scan history',
+        child: RunHistory(
+          [for (final r in runs) (r.createdAt, r.matchedCount, r.status)],
+          countLabel: 'matches',
+        ),
+      ),
+    ]);
   }
 }
