@@ -7,9 +7,9 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/app_drawer.dart';
 import '../../../../core/widgets/curved_header.dart';
-import '../../../../core/widgets/insight_widgets.dart';
 import '../../../../model/scanner/scanner_models.dart';
 import '../../providers/scanner_provider.dart';
+import 'scanner_builder_view.dart';
 import 'scanner_detail_screen.dart';
 
 /// Readable summary of a scanner's filters.
@@ -38,15 +38,55 @@ List<String> scannerFilters(ScannerCriteria c) {
   ];
 }
 
-/// Scanners tab: read-only list from `GET /scanners`.
-class ScannerScreen extends ConsumerWidget {
+/// Scanners tab: build a scan, or open a saved one.
+class ScannerScreen extends ConsumerStatefulWidget {
   final bool showBackButton;
   const ScannerScreen({super.key, this.showBackButton = false});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ScannerScreen> createState() => _ScannerScreenState();
+}
+
+class _ScannerScreenState extends ConsumerState<ScannerScreen> {
+  final _builder = GlobalKey<ScannerBuilderViewState>();
+  int _tab = 0;
+  ScannerSegment _market = ScannerSegment.equity;
+
+  void _openInBuilder(ScannerModel s) {
+    setState(() => _tab = 0);
+    _builder.currentState?.load(s);
+  }
+
+  Future<void> _delete(ScannerModel s) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete scan?'),
+        content: Text('“${s.name}” will be removed.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Keep')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ref.read(scannerListProvider.notifier).delete(s.id);
+      _builder.currentState?.reset(ifEditing: s.id);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Could not delete the scan. It may be in use.')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final p = context.palette;
-    final scanners = ref.watch(scannerListProvider);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppSystemUi.styleFor(context),
       child: Scaffold(
@@ -55,179 +95,210 @@ class ScannerScreen extends ConsumerWidget {
         body: Column(children: [
           CurvedHeader(
             title: 'Scanners',
-            subtitle: 'Ready-made market filters',
-            onBack: showBackButton ? () => Navigator.maybePop(context) : null,
+            subtitle: 'Find stocks that match your rules',
+            onBack: widget.showBackButton
+                ? () => Navigator.maybePop(context)
+                : null,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(children: [
+              for (final (i, label) in const [(0, 'Scan'), (1, 'Saved')])
+                Expanded(
+                  child: InkWell(
+                    onTap: () {
+                      FocusScope.of(context).unfocus();
+                      setState(() => _tab = i);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                              color: _tab == i ? p.bullish : p.divider,
+                              width: 2),
+                        ),
+                      ),
+                      child: Text(label,
+                          style: AppTypography.titleMedium.copyWith(
+                              color: _tab == i
+                                  ? p.textPrimary
+                                  : p.textSecondary)),
+                    ),
+                  ),
+                ),
+            ]),
           ),
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: () {
-                // Reload match counts too, not only the scanner list.
-                ref.invalidate(scannerRunsListProvider);
-                return ref.read(scannerListProvider.notifier).refresh();
-              },
-              child: scanners.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => const _Message(
-                  icon: Icons.cloud_off_rounded,
-                  text: 'Could not load scanners.\nPull down to try again.',
+            // Keeps the builder's conditions while Saved is open.
+            child: IndexedStack(index: _tab, children: [
+              Column(children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 12, top: 4),
+                    child: TextButton.icon(
+                      onPressed: _showMyScans,
+                      style: TextButton.styleFrom(
+                          foregroundColor: p.bullishText),
+                      icon: const Icon(Icons.bookmarks_outlined, size: 18),
+                      label: const Text('My scans'),
+                    ),
+                  ),
                 ),
-                data: (list) => list.isEmpty
-                    ? const _Message(
-                    icon: Icons.radar_rounded,
-                    text: 'No scanners are available yet.')
-                    : ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                  itemCount: list.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) => _ScannerCard(list[i]),
-                ),
-              ),
-            ),
+                Expanded(child: ScannerBuilderView(key: _builder)),
+              ]),
+              _savedList(),
+            ]),
           ),
         ]),
       ),
     );
   }
-}
 
-/// "RA Auto Scanner - EQUITY" -> "Equity". Other names are left as they are.
-String _title(ScannerModel s) {
-  const prefix = 'RA Auto Scanner - ';
-  if (!s.name.startsWith(prefix)) return s.name;
-  return s.criteria.segment?.label ?? s.name.substring(prefix.length);
-}
-
-/// Plain-language instrument types, e.g. FUTIDX -> "Index futures".
-String _universe(ScannerCriteria c) {
-  const names = {
-    'EQ': 'Cash shares',
-    'FUTIDX': 'Index futures',
-    'FUTSTK': 'Stock futures',
-    'FUTCOM': 'Commodity futures',
-  };
-  final types = c.instrumentTypes ?? const <String>[];
-  if (types.isNotEmpty) return types.map((t) => names[t] ?? t).join(', ');
-  return c.segment?.label ?? 'All instruments';
-}
-
-IconData _segmentIcon(ScannerSegment? segment) => switch (segment) {
-  ScannerSegment.equity => Icons.show_chart_rounded,
-  ScannerSegment.fo => Icons.candlestick_chart_rounded,
-  ScannerSegment.commodity => Icons.oil_barrel_rounded,
-  null => Icons.radar_rounded,
-};
-
-String _scanTime(DateTime utc) {
-  final t = utc.toLocal();
-  final day = DateUtils.isSameDay(t, DateTime.now())
-      ? 'today'
-      : DateFormat('dd MMM').format(t);
-  return 'Scanned $day, ${DateFormat('HH:mm').format(t)}';
-}
-
-class _ScannerCard extends ConsumerWidget {
-  final ScannerModel s;
-  const _ScannerCard(this.s);
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  /// Badges for the ready-made scans; the selected one's results below.
+  Widget _savedList() {
     final p = context.palette;
-    final runs = ref.watch(scannerRunsListProvider(s.id));
-    final latest = runs.value?.firstOrNull;
-    // Only filters that set this scanner apart; segment and type are shown above.
-    final extraFilters = scannerFilters(s.criteria.copyWith(
-      clearSegment: true,
-      instrumentTypes: const [],
-      activeOnly: false,
-    ));
-    final muted = AppTypography.bodySmall.copyWith(color: p.textSecondary);
-    final radius = BorderRadius.circular(16);
+    final scanners = ref.watch(scannerListProvider);
+    Future<void> reload() => ref.read(scannerListProvider.notifier).refresh();
 
-    return Material(
-      color: p.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: p.border),
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 2),
+        child: Row(children: [
+          for (final s in ScannerSegment.values)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(s.label),
+                selected: _market == s,
+                showCheckmark: false,
+                backgroundColor: p.surface,
+                selectedColor: p.bullishText,
+                side: BorderSide(
+                    color: _market == s ? p.bullishText : p.border),
+                labelStyle: AppTypography.bodySmall.copyWith(
+                    color: _market == s ? p.surface : p.textPrimary,
+                    fontWeight: FontWeight.w700),
+                onSelected: (_) => setState(() => _market = s),
+              ),
+            ),
+        ]),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-                builder: (_) => ScannerDetailScreen(scanner: s))),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: p.bullish.withValues(alpha: .10),
-                  borderRadius: BorderRadius.circular(12),
+      Expanded(
+        child: scanners.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, __) => RefreshIndicator(
+            onRefresh: reload,
+            child: const _Message(
+              icon: Icons.cloud_off_rounded,
+              text: 'Could not load scanners.\nPull down to try again.',
+            ),
+          ),
+          data: (list) {
+            // Ready-made scanners have no owner.
+            final match = list
+                .where((s) =>
+            s.ownerId.isEmpty && s.criteria.segment == _market)
+                .firstOrNull;
+            if (match == null) {
+              return RefreshIndicator(
+                onRefresh: reload,
+                child: _Message(
+                  icon: Icons.radar_rounded,
+                  text: 'No ${_market.label} scan is available yet.',
                 ),
-                child: Icon(_segmentIcon(s.criteria.segment),
-                    size: 22, color: p.bullishText),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(_title(s),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.titleMedium
-                              .copyWith(color: p.textPrimary)),
-                      const SizedBox(height: 2),
-                      Text(_universe(s.criteria), style: muted),
-                    ]),
-              ),
-              const SizedBox(width: 8),
-              s.isActive
-                  ? Pill('Live', p.bullishText, icon: Icons.circle)
-                  : Pill('Paused', p.warningText),
-            ]),
-            if (extraFilters.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              FilterChips(extraFilters, max: 3),
-            ],
-            const SizedBox(height: 14),
-            Divider(height: 1, thickness: 1, color: p.divider),
-            const SizedBox(height: 12),
-            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              Text(
-                latest == null ? '–' : '${latest.matchedCount}',
-                style: AppTypography.displayLarge.copyWith(
-                  color: p.textPrimary,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(latest?.matchedCount == 1 ? 'match' : 'matches',
-                          style: AppTypography.bodyMedium
-                              .copyWith(color: p.textPrimary)),
-                      Text(
-                          latest != null
-                              ? _scanTime(latest.createdAt)
-                              : runs.isLoading
-                              ? 'Loading latest scan'
-                              : runs.hasError
-                              ? 'Could not load. Pull to retry.'
-                              : 'No scan yet',
-                          style: muted),
-                    ]),
-              ),
-              Icon(Icons.chevron_right_rounded, color: p.textSecondary),
-            ]),
-          ]),
+              );
+            }
+            // A new key per market resets search, filter and tab.
+            return ScannerResults(key: ValueKey(match.id), scanner: match);
+          },
         ),
       ),
+    ]);
+  }
+
+  /// The user's own scans: open, past results, delete.
+  void _showMyScans() {
+    FocusScope.of(context).unfocus();
+    final p = context.palette;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: p.surface,
+      isScrollControlled: true,
+      builder: (sheet) => Consumer(builder: (_, ref, __) {
+        final scanners = ref.watch(scannerListProvider);
+        final mine = (scanners.value ?? const <ScannerModel>[])
+            .where((s) => s.ownerId.isNotEmpty)
+            .toList();
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheet).height * .7),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                  child: Text('My scans',
+                      style: AppTypography.titleMedium
+                          .copyWith(color: p.textPrimary)),
+                ),
+                if (mine.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    child: Text(
+                        scanners.hasError
+                            ? 'Could not load your scans.'
+                            : 'Scans you save appear here.',
+                        style: AppTypography.bodySmall
+                            .copyWith(color: p.textSecondary)),
+                  ),
+                for (final s in mine)
+                  ListTile(
+                    contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 20),
+                    title: Text(s.name,
+                        style: AppTypography.bodyMedium.copyWith(
+                            color: p.textPrimary,
+                            fontWeight: FontWeight.w700)),
+                    subtitle: Text(s.criteria.segment?.label ?? 'All markets',
+                        style: AppTypography.bodySmall
+                            .copyWith(color: p.textSecondary)),
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      _openInBuilder(s);
+                    },
+                    trailing: PopupMenuButton<String>(
+                      icon: Icon(Icons.more_vert_rounded,
+                          color: p.textSecondary),
+                      onSelected: (v) {
+                        Navigator.pop(sheet);
+                        if (v == 'edit') _openInBuilder(s);
+                        if (v == 'delete') _delete(s);
+                        if (v == 'history') {
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      ScannerDetailScreen(scanner: s)));
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'edit', child: Text('Edit')),
+                        PopupMenuItem(
+                            value: 'history', child: Text('Past results')),
+                        PopupMenuItem(value: 'delete', child: Text('Delete')),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      }),
     );
   }
 }

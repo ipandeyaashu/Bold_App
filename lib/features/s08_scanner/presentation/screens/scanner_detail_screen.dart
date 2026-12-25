@@ -27,10 +27,6 @@ class ScannerDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
-    final runs = ref.watch(scannerRunsListProvider(scanner.id));
-    Future<void> refresh() async =>
-        ref.refresh(scannerRunsListProvider(scanner.id).future);
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppSystemUi.styleFor(context),
       child: Scaffold(
@@ -42,25 +38,36 @@ class ScannerDetailScreen extends ConsumerWidget {
             showBell: false,
             onBack: () => Navigator.maybePop(context),
           ),
-          Expanded(
-            child: runs.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, __) => RefreshIndicator(
-                onRefresh: refresh,
-                child: const _Note(
-                    'Could not load results. Pull down to try again.'),
-              ),
-              data: (list) => list.isEmpty
-                  ? RefreshIndicator(
-                onRefresh: refresh,
-                child: const _Note(
-                    'This scanner has not produced a scan yet.'),
-              )
-                  : _Body(scanner: scanner, runs: list, onRefresh: refresh),
-            ),
-          ),
+          Expanded(child: ScannerResults(scanner: scanner)),
         ]),
       ),
+    );
+  }
+}
+
+/// Summary, Matches and Insights for one scanner.
+class ScannerResults extends ConsumerWidget {
+  final ScannerModel scanner;
+  const ScannerResults({super.key, required this.scanner});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final runs = ref.watch(scannerRunsListProvider(scanner.id));
+    Future<void> refresh() async =>
+        ref.refresh(scannerRunsListProvider(scanner.id).future);
+
+    return runs.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (_, __) => RefreshIndicator(
+        onRefresh: refresh,
+        child: const _Note('Could not load results. Pull down to try again.'),
+      ),
+      data: (list) => list.isEmpty
+          ? RefreshIndicator(
+        onRefresh: refresh,
+        child: const _Note('This scanner has not produced a scan yet.'),
+      )
+          : _Body(scanner: scanner, runs: list, onRefresh: refresh),
     );
   }
 }
@@ -106,7 +113,6 @@ class _Body extends StatefulWidget {
 class _BodyState extends State<_Body> {
   final _search = TextEditingController();
   _Filter _filter = _Filter.all;
-  bool _allHistory = false;
 
   @override
   void dispose() {
@@ -266,7 +272,6 @@ class _BodyState extends State<_Body> {
         .take(5)
         .toList();
     final df = DateFormat('dd MMM, HH:mm');
-    final history = _allHistory ? runs : runs.take(3).toList();
     final description = widget.scanner.description ?? '';
 
     return ListView(
@@ -291,19 +296,11 @@ class _BodyState extends State<_Body> {
             ),
           ),
         InsightCard(
-          title: 'Recent scans',
-          child: Column(children: [
-            RunHistory(
-              [for (final r in history) (r.createdAt, r.matchedCount, r.status)],
-              countLabel: 'matches',
-            ),
-            if (runs.length > 3)
-              TextButton(
-                onPressed: () => setState(() => _allHistory = !_allHistory),
-                style: TextButton.styleFrom(foregroundColor: p.textPrimary),
-                child: Text(_allHistory ? 'Show fewer' : 'Show more scans'),
-              ),
-          ]),
+          title: 'Last scan',
+          child: RunHistory(
+            [(runs.first.createdAt, runs.first.matchedCount, runs.first.status)],
+            countLabel: 'matches',
+          ),
         ),
         InsightCard(
           title: 'What this scanner looks for',
