@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:http/http.dart' as http;
+
 import '../../helper/logger/app_logger.dart';
 
 /// Error thrown by [ApiClient] with a message that is safe to show in the UI.
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
+
   /// Field-level errors parsed from FastAPI 422 `detail[]` (`loc` → `msg`).
   final Map<String, String> fieldErrors;
 
@@ -39,8 +42,7 @@ class ApiClient {
       String url, {
         Map<String, String>? headers,
         Duration? timeout,
-      }) =>
-      _send('GET', url, headers: headers, timeout: timeout);
+      }) => _send('GET', url, headers: headers, timeout: timeout);
 
   /// GET for endpoints that answer with a JSON array (e.g. subscription plans).
   /// [getJson] would drop an array, so lists use this.
@@ -52,21 +54,23 @@ class ApiClient {
     return decoded is List ? decoded : <dynamic>[];
   }
 
+  /// GET that returns the decoded JSON as it is (object or array).
+  Future<dynamic> getAny(String url, {Map<String, String>? headers}) =>
+      _request('GET', url, headers: headers);
+
   /// [timeout] overrides the default for slow calls (scanner / algo runs).
   Future<Map<String, dynamic>> postJson(
       String url,
       Map<String, dynamic> body, {
         Map<String, String>? headers,
         Duration? timeout,
-      }) =>
-      _send('POST', url, body: body, headers: headers, timeout: timeout);
+      }) => _send('POST', url, body: body, headers: headers, timeout: timeout);
 
   Future<Map<String, dynamic>> patchJson(
       String url,
       Map<String, dynamic> body, {
         Map<String, String>? headers,
-      }) =>
-      _send('PATCH', url, body: body, headers: headers);
+      }) => _send('PATCH', url, body: body, headers: headers);
 
   /// DELETE with an optional JSON body (e.g. DELETE /users/me needs the
   /// current password).
@@ -74,8 +78,7 @@ class ApiClient {
       String url, {
         Map<String, dynamic>? body,
         Map<String, String>? headers,
-      }) =>
-      _send('DELETE', url, body: body, headers: headers);
+      }) => _send('DELETE', url, body: body, headers: headers);
 
   Future<Map<String, dynamic>> _send(
       String method,
@@ -84,8 +87,13 @@ class ApiClient {
         Map<String, String>? headers,
         Duration? timeout,
       }) async {
-    final decoded = await _request(method, url,
-        body: body, headers: headers, timeout: timeout);
+    final decoded = await _request(
+      method,
+      url,
+      body: body,
+      headers: headers,
+      timeout: timeout,
+    );
     return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
   }
 
@@ -100,7 +108,12 @@ class ApiClient {
     // NOTE: the body is never logged (it can hold passwords / personal data).
     AppLogger.i('API → $method $url');
     try {
-      final res = await _perform(method, url, body, headers).timeout(timeout ?? this.timeout);
+      final res = await _perform(
+        method,
+        url,
+        body,
+        headers,
+      ).timeout(timeout ?? this.timeout);
       final decoded = _decode(res.body);
 
       if (res.statusCode >= 200 && res.statusCode < 300) {
@@ -108,8 +121,9 @@ class ApiClient {
         return decoded;
       }
       final message = _extractError(decoded, res.statusCode);
-      final fieldErrors =
-      res.statusCode == 422 ? _extractFieldErrors(decoded) : const <String, String>{};
+      final fieldErrors = res.statusCode == 422
+          ? _extractFieldErrors(decoded)
+          : const <String, String>{};
       AppLogger.e('API ← ${res.statusCode} $method $url — $message');
       throw ApiException(
         message,
@@ -120,8 +134,10 @@ class ApiClient {
       rethrow;
     } on TimeoutException catch (e, st) {
       AppLogger.e('API timeout $method $url', error: e, stackTrace: st);
-      throw const ApiException('Request timed out. Please try again.',
-          isTimeout: true);
+      throw const ApiException(
+        'Request timed out. Please try again.',
+        isTimeout: true,
+      );
     } on SocketException catch (e, st) {
       AppLogger.e('API no connection $method $url', error: e, stackTrace: st);
       throw const ApiException('No internet connection.');

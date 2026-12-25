@@ -3,10 +3,10 @@ class ApiEndpoints {
 
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://189.72.179.174',
+    defaultValue: 'https://api.ticar.in/api',
   );
 
-  static const String _api = '$baseUrl/api/v1';
+  static const String _api = '$baseUrl/v1';
 
   // Auth
   static const String signup = '$_api/auth/signup';
@@ -53,4 +53,12 @@ class ApiEndpoints {
   static String algoRun(String id) => '$liveAlgos/$id/run';
   static String algoRuns(String id) => '$liveAlgos/$id/runs';
   static String algoCalls(String id) => '$liveAlgos/$id/calls';
+
+  // Watchlists (instrumentSearch is ASSUMED, it is not in the API doc).
+  static const String watchlists = '$_api/watchlists';
+  static String watchlistById(String id) => '$watchlists/$id';
+  static String watchlistItems(String id) => '$watchlists/$id/items';
+  static String watchlistItem(String id, String instrumentId) =>
+      '$watchlists/$id/items/$instrumentId';
+  static const String instrumentSearch = '$_api/instruments/search';
 }
