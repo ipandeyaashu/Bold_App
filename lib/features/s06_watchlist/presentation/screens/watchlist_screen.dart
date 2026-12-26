@@ -12,15 +12,13 @@ import '../widgets/watchlist_widgets.dart';
 import 'watchlist_detail_screen.dart';
 import 'watchlist_search_screen.dart';
 
-/// S06 — tabs of pinned watchlists plus "All watchlists".
+/// S06 — "All watchlists" and the tabs of pinned watchlists.
 class WatchlistScreen extends ConsumerWidget {
   const WatchlistScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
-    final lists = ref.watch(watchlistsProvider);
-    final unpinned = ref.watch(unpinnedProvider);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppSystemUi.styleFor(context),
@@ -46,52 +44,63 @@ class WatchlistScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            Expanded(
-              child: lists.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => WatchlistError(
-                  error: e,
-                  onRetry: () => ref.invalidate(watchlistsProvider),
-                ),
-                data: (all) {
-                  final pinned = all
-                      .where((w) => !unpinned.contains(w.id))
-                      .toList();
-                  return DefaultTabController(
-                    key: ValueKey(pinned.map((w) => w.id).join(',')),
-                    length: pinned.length + 1,
-                    initialIndex: pinned.length,
-                    child: Column(
-                      children: [
-                        TabBar(
-                          isScrollable: true,
-                          tabAlignment: TabAlignment.start,
-                          labelColor: palette.textPrimary,
-                          unselectedLabelColor: palette.textSecondary,
-                          indicatorColor: palette.bullishText,
-                          tabs: [
-                            for (final w in pinned) Tab(text: w.name),
-                            const Tab(text: 'All watchlists'),
-                          ],
-                        ),
-                        Expanded(
-                          child: TabBarView(
-                            children: [
-                              for (final w in pinned)
-                                WatchlistItemsView(id: w.id, showActions: true),
-                              _AllWatchlists(all),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
+            const Expanded(child: WatchlistBody()),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "All watchlists" first, then the pinned tabs. Used by [WatchlistScreen] and by the
+/// Watchlist tab of Home.
+class WatchlistBody extends ConsumerWidget {
+  const WatchlistBody({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = context.palette;
+    final lists = ref.watch(watchlistsProvider);
+    final unpinned = ref.watch(unpinnedProvider);
+
+    return lists.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => WatchlistError(
+        error: e,
+        onRetry: () => ref.invalidate(watchlistsProvider),
+      ),
+      data: (all) {
+        final pinned = all.where((w) => !unpinned.contains(w.id)).toList();
+        return DefaultTabController(
+          key: ValueKey(pinned.map((w) => w.id).join(',')),
+          length: pinned.length + 1,
+          child: Column(
+            children: [
+              TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                labelColor: palette.textPrimary,
+                unselectedLabelColor: palette.textSecondary,
+                indicatorColor: palette.bullishText,
+                dividerColor: palette.border, // soft line, not black
+                tabs: [
+                  const Tab(text: 'All watchlists'),
+                  for (final w in pinned) Tab(text: w.name),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _AllWatchlists(all),
+                    for (final w in pinned)
+                      WatchlistItemsView(id: w.id, showActions: true),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

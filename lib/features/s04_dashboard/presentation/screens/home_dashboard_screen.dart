@@ -5,12 +5,14 @@ import '../../../../core/theme/app_system_ui.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/app_drawer.dart';
-import '../../../../core/widgets/curved_header.dart';
 import '../../../../model/home/home_data.dart';
 import '../../../../navigation/main_tab_provider.dart';
+import '../../../s06_watchlist/presentation/screens/watchlist_screen.dart';
+import '../../../s06_watchlist/providers/watchlist_provider.dart';
 import '../../../s09_research/providers/research_provider.dart';
 import '../../providers/home_provider.dart';
 import '../widgets/home_call_cards.dart';
+import '../widgets/home_header.dart';
 
 /// S04 — Home tab, driven by GET /api/v1/home.
 class HomeDashboardScreen extends ConsumerStatefulWidget {
@@ -24,6 +26,9 @@ class HomeDashboardScreen extends ConsumerStatefulWidget {
 class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
   /// null until the user picks one; see [_current].
   HomeSegment? _picked;
+
+  /// True while the Watchlist tab is open.
+  bool _showWatchlist = false;
 
   /// The picked segment, else the first one the user subscribes to.
   HomeSegment _current(HomeData data) =>
@@ -73,41 +78,73 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
         drawer: const AppDrawer(),
         body: Column(
           children: [
-            // Same header as the other tabs.
-            const CurvedHeader(
-              title: 'Home',
-              subtitle: 'Live and closed research calls',
+            HomeHeader(
+              user: data?.user,
+              onProfile: () => _push('/profile'),
+              onBell: () => _push('/alerts'),
             ),
             Expanded(
-              child: RefreshIndicator(
-                onRefresh: _reload,
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    if (data != null)
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                        sliver: SliverList.list(
-                          children: _content(data, failed: home.hasError),
+              // The header already covers the status bar.
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: _showWatchlist && data != null
+                    ? _watchlistTab(data)
+                    : RefreshIndicator(
+                  onRefresh: _reload,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      if (data != null)
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                          sliver: SliverList.list(
+                            children: _content(data, failed: home.hasError),
+                          ),
+                        )
+                      else
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: home.isLoading
+                              ? const Center(child: CircularProgressIndicator())
+                              : _LoadError(
+                            message: '${home.error}',
+                            onRetry: () => ref.invalidate(homeProvider),
+                          ),
                         ),
-                      )
-                    else
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: home.isLoading
-                            ? const Center(child: CircularProgressIndicator())
-                            : _LoadError(
-                          message: '${home.error}',
-                          onRetry: () => ref.invalidate(homeProvider),
-                        ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _switcher(HomeData data) => _SegmentSwitcher(
+    data: data,
+    selected: _showWatchlist ? null : _current(data),
+    watchlistCount: ref.watch(watchlistsProvider).value?.length,
+    onSelected: (s) => setState(() {
+      _picked = s;
+      _showWatchlist = false;
+    }),
+    onWatchlist: () => setState(() => _showWatchlist = true),
+  );
+
+  /// The segment bar, then the same content as the Watchlists screen.
+  Widget _watchlistTab(HomeData data) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _switcher(data),
+        ),
+        const SizedBox(height: 8),
+        const Expanded(child: WatchlistBody()),
+      ],
     );
   }
 
@@ -127,24 +164,19 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
         ),
         const SizedBox(height: 12),
       ],
-      _SegmentSwitcher(
-        data: data,
-        selected: segment,
-        onSelected: (s) => setState(() => _picked = s),
-      ),
-      if (displayedCallCount < info.total) ...[
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            'Showing $displayedCallCount of ${info.total} calls',
-            style: AppTypography.bodySmall
-                .copyWith(color: palette.textSecondary),
-          ),
-        ),
-      ],
+      _switcher(data),
       const SizedBox(height: 24),
-      const _SectionTitle('Live calls'),
+      Row(
+        children: [
+          const Expanded(child: _SectionTitle('Live calls')),
+          if (displayedCallCount < info.total)
+            Text(
+              'Showing $displayedCallCount of ${info.total}',
+              style: AppTypography.bodySmall
+                  .copyWith(color: palette.textSecondary),
+            ),
+        ],
+      ),
       const SizedBox(height: 12),
       if (!info.subscribed)
         _LockedPanel(
@@ -180,27 +212,6 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
             ? 'See all ${info.total} ${segment.label} calls'
             : 'Open ${segment.label} research'),
       ),
-      if (data.watchlists.isNotEmpty) ...[
-        const SizedBox(height: 28),
-        const _SectionTitle('Your watchlists'),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final name in data.watchlists)
-              ActionChip(
-                avatar: Icon(Icons.visibility_outlined,
-                    size: 16, color: palette.textSecondary),
-                label: Text(name),
-                backgroundColor: palette.surface,
-                side: BorderSide(color: palette.border),
-                shape: const StadiumBorder(),
-                onPressed: () => _push('/watchlist'),
-              ),
-          ],
-        ),
-      ],
       const SizedBox(height: 24),
       Text(
         'Markets involve risk. Prices shown may be delayed.',
@@ -213,88 +224,113 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
 
 // ── Segment switcher ────────────────────────────────────────────────────────
 
-/// Equity / F&O / Commodity, each showing its call count and plan state.
+/// Equity / F&O / Commodity / Watchlist as one segmented bar with counts; a
+/// lock marks the segments the user has no plan for.
 class _SegmentSwitcher extends StatelessWidget {
   final HomeData data;
-  final HomeSegment selected;
+  /// null while the Watchlist tab is selected.
+  final HomeSegment? selected;
+
+  /// null until the watchlists are loaded.
+  final int? watchlistCount;
   final ValueChanged<HomeSegment> onSelected;
+  final VoidCallback onWatchlist;
 
   const _SegmentSwitcher({
     required this.data,
     required this.selected,
+    required this.watchlistCount,
     required this.onSelected,
+    required this.onWatchlist,
   });
 
   @override
   Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final s in HomeSegment.values) ...[
-            if (s != HomeSegment.values.first) const SizedBox(width: 8),
-            Expanded(child: _tile(context, s)),
+    final palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: palette.elevatedSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: palette.border),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final s in HomeSegment.values)
+              Expanded(
+                child: _tab(
+                  context,
+                  label: s.label,
+                  count: data.segment(s).total,
+                  locked: !data.segment(s).subscribed,
+                  active: s == selected,
+                  onTap: () => onSelected(s),
+                ),
+              ),
+            Expanded(
+              child: _tab(
+                context,
+                label: 'Watchlist',
+                count: watchlistCount,
+                active: selected == null,
+                onTap: onWatchlist,
+              ),
+            ),
           ],
-        ],
+        ),
       ),
     );
   }
 
-  Widget _tile(BuildContext context, HomeSegment s) {
+  Widget _tab(
+      BuildContext context, {
+        required String label,
+        required int? count,
+        required bool active,
+        required VoidCallback onTap,
+        bool locked = false,
+      }) {
     final palette = context.palette;
-    final info = data.segment(s);
-    final active = s == selected;
-    final tone =
-    info.subscribed ? palette.bullishText : palette.textSecondary;
+    final tone = active ? palette.background : palette.textSecondary;
 
     return Semantics(
       selected: active,
       button: true,
+      hint: locked ? 'Locked' : null,
       child: Material(
-        color: active ? palette.elevatedSurface : palette.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: active ? palette.textPrimary : palette.border,
-            width: active ? 1.5 : 1,
-          ),
-        ),
+        color: active ? palette.textPrimary : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => onSelected(s),
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodySmall
-                        .copyWith(color: palette.textSecondary)),
-                const SizedBox(height: 4),
-                Text('${info.total}',
+                Text('${count ?? '-'}',
                     style: AppTypography.displayLarge.copyWith(
-                        fontSize: 24, color: palette.textPrimary)),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(
-                      info.subscribed
-                          ? Icons.check_circle_rounded
-                          : Icons.lock_outline_rounded,
-                      size: 13,
-                      color: tone,
-                    ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        info.subscribed ? 'Active' : 'Locked',
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.labelSmall.copyWith(color: tone),
-                      ),
-                    ),
-                  ],
+                        fontSize: 20,
+                        color: active
+                            ? palette.background
+                            : palette.textPrimary)),
+                const SizedBox(height: 2),
+                // Shrinks rather than cuts the name on narrow phones.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    children: [
+                      if (locked) ...[
+                        Icon(Icons.lock_outline_rounded,
+                            size: 12, color: tone),
+                        const SizedBox(width: 3),
+                      ],
+                      Text(label,
+                          style:
+                          AppTypography.bodySmall.copyWith(color: tone)),
+                    ],
+                  ),
                 ),
               ],
             ),

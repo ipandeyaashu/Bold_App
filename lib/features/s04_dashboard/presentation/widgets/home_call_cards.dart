@@ -84,11 +84,15 @@ class _LiveCallTileState extends State<LiveCallTile> {
                 ],
               ),
               for (final leg in c.legs) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Row(
                   children: [
+                    _ActionPill(isBuy: leg.isBuy),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: Text(leg.label(c.symbol),
+                      // "BUY RELIANCE" only repeats the title, so equity legs
+                      // show the pill alone.
+                      child: Text(_contract(leg, c.symbol),
                           style: AppTypography.bodySmall
                               .copyWith(color: palette.textPrimary)),
                     ),
@@ -99,16 +103,24 @@ class _LiveCallTileState extends State<LiveCallTile> {
                 ),
                 const SizedBox(height: 10),
                 _PriceTrack(leg: leg),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    _level(context, 'Stop', leg.stopLoss,
-                        CrossAxisAlignment.start),
-                    _level(context, 'Entry', leg.entryPrice,
-                        CrossAxisAlignment.center),
-                    _level(context, 'Target', leg.targetPrice,
-                        CrossAxisAlignment.end),
-                  ],
+                const SizedBox(height: 8),
+                Container(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: palette.elevatedSurface,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      _level(context, 'Stop', leg.stopLoss,
+                          CrossAxisAlignment.start, palette.bearishText),
+                      _level(context, 'Entry', leg.entryPrice,
+                          CrossAxisAlignment.center, palette.textPrimary),
+                      _level(context, 'Target', leg.targetPrice,
+                          CrossAxisAlignment.end, palette.bullishText),
+                    ],
+                  ),
                 ),
               ],
               if (_open) ...[
@@ -137,8 +149,15 @@ class _LiveCallTileState extends State<LiveCallTile> {
     );
   }
 
+  /// The leg without its BUY / SELL word; empty when only the symbol is left.
+  String _contract(ResearchLeg leg, String symbol) {
+    final label = leg.label(symbol);
+    final rest = label.substring(label.indexOf(' ') + 1);
+    return rest == symbol ? '' : rest;
+  }
+
   Widget _level(BuildContext context, String label, double? value,
-      CrossAxisAlignment align) {
+      CrossAxisAlignment align, Color color) {
     final palette = context.palette;
     return Expanded(
       child: Column(
@@ -151,10 +170,32 @@ class _LiveCallTileState extends State<LiveCallTile> {
             fit: BoxFit.scaleDown,
             child: Text(_price(value),
                 style: AppTypography.tabularFigures
-                    .copyWith(fontSize: 13, color: palette.textPrimary)),
+                    .copyWith(fontSize: 13, color: color)),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Green BUY or red SELL label.
+class _ActionPill extends StatelessWidget {
+  final bool isBuy;
+  const _ActionPill({required this.isBuy});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final color = isBuy ? palette.bullishText : palette.bearishText;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withAlpha(30),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(isBuy ? 'BUY' : 'SELL',
+          style: AppTypography.labelSmall
+              .copyWith(color: color, fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -367,9 +408,12 @@ class _SymbolBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final symbol = call.symbol;
+    final onlyLetters = symbol.replaceAll(RegExp('[^A-Za-z]'), '');
+    final initials = onlyLetters.isEmpty ? symbol : onlyLetters;
     final letters = Center(
       child: Text(
-        symbol.length > 2 ? symbol.substring(0, 2) : symbol,
+        // Bond symbols start with the rate ("835ABREL27"): use the letters.
+        initials.length > 2 ? initials.substring(0, 2) : initials,
         style: AppTypography.titleMedium
             .copyWith(fontSize: 13, color: palette.textPrimary),
       ),
