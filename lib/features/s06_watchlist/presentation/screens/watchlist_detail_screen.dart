@@ -190,7 +190,8 @@ class _ItemsState extends ConsumerState<WatchlistItemsView> {
     final color = change < 0 ? palette.bearishText : palette.bullishText;
     final sign = change > 0 ? '+' : '';
     return InkWell(
-      onTap: () => Navigator.pushNamed(context, '/chart'),
+      onTap: () =>
+          Navigator.pushNamed(context, '/chart', arguments: i),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 18),
         child: Row(

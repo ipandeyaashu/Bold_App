@@ -29,6 +29,12 @@ class ApiEndpoints {
   // Instrument detail
   static String instrumentById(String id) => '$_api/instruments/$id';
 
+  // Stock page (asked from the backend, see the API document)
+  static String instrumentOverview(String id) =>
+      '$_api/instruments/$id/overview';
+  static String instrumentCandles(String id) =>
+      '$_api/instruments/$id/candles';
+
   // Subscriptions
   static const String subscriptionPlans = '$_api/subscriptions/plans';
   static const String subscriptionCheckout = '$_api/subscriptions/checkout';
