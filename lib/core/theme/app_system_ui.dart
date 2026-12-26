@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'theme_palette.dart';
+import 'app_colors.dart';
 
 /// Computes [SystemUiOverlayStyle] dynamically from the active [ThemeData] and [AppPalette].
 class AppSystemUi {
@@ -10,10 +11,10 @@ class AppSystemUi {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final base = isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
     return base.copyWith(
-      statusBarColor: Colors.transparent,
+      statusBarColor: AppColors.transparent,
       systemNavigationBarColor: context.palette.surface,
       systemNavigationBarIconBrightness:
-          isDark ? Brightness.light : Brightness.dark,
+      isDark ? Brightness.light : Brightness.dark,
     );
   }
 }

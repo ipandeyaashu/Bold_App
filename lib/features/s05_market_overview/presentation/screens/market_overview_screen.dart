@@ -3,6 +3,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// S05 — Market Overview and Heatmap
 class MarketOverviewScreen extends StatelessWidget {
@@ -14,7 +15,7 @@ class MarketOverviewScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         foregroundColor: palette.onGradient,
         title: const Text('Market Overview & Sectors'),
       ),

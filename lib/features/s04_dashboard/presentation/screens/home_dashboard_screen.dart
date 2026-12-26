@@ -13,6 +13,7 @@ import '../../../s09_research/providers/research_provider.dart';
 import '../../providers/home_provider.dart';
 import '../widgets/home_call_cards.dart';
 import '../widgets/home_header.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// S04 — Home tab, driven by GET /api/v1/home.
 class HomeDashboardScreen extends ConsumerStatefulWidget {
@@ -300,7 +301,7 @@ class _SegmentSwitcher extends StatelessWidget {
       button: true,
       hint: locked ? 'Locked' : null,
       child: Material(
-        color: active ? palette.textPrimary : Colors.transparent,
+        color: active ? palette.textPrimary : AppColors.transparent,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),

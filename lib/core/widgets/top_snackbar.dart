@@ -3,15 +3,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 
-/// Snackbar that slides in from the TOP of the screen.
-///
-///   TopSnackBar.show(context, 'Your OTP is 978841.');
-///   TopSnackBar.show(context, 'Something failed', isError: true);
-///
-/// It lives in the root overlay, so it stays visible while the screen under
-/// it changes (e.g. when the Verify OTP page opens). Tap or swipe up to
-/// dismiss; it also hides itself after [duration]. Showing a new one replaces
-/// the current one.
 class TopSnackBar {
   TopSnackBar._();
 
@@ -120,7 +111,7 @@ class _TopSnackBarViewState extends State<_TopSnackBarView>
         child: FadeTransition(
           opacity: _controller,
           child: Material(
-            color: Colors.transparent,
+            color: AppColors.transparent,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: _close,

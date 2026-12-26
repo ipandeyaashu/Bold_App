@@ -126,6 +126,15 @@ class AppColors {
   static const Color bearishTextLight = lightError;       // Reuse Color(0xFFD93025) (4.77:1 on white)
   static const Color warningTextLight = Color(0xFFB45309); // 5.02:1 on white
 
+  // ── Basics ────────────────────────────────────────────────────────────────
+  static const Color transparent = Color(0x00000000);
+  static const Color black = Color(0xFF000000);
+  static const Color white24 = Color(0x3DFFFFFF);
+  static const Color white70 = Color(0xB3FFFFFF);
+
+  // ── Startup splash (TICAR brand) ──────────────────────────────────────────
+  static const Color brandLime = Color(0xFFD4FB16);
+
   // ── Utilities & Overlays ──────────────────────────────────────────────────
   static const Color darkVeil = Color(0x4D000000);
   static const Color shadow = Color(0x33000000);

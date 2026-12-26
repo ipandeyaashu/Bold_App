@@ -260,7 +260,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
           Material(
             color: _appearanceExpanded
                 ? accent.withValues(alpha: 0.08)
-                : Colors.transparent,
+                : AppColors.transparent,
             borderRadius: BorderRadius.circular(12),
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
@@ -365,7 +365,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
     const accent = AppColors.accentBlue;
 
     return Material(
-      color: selected ? accent.withValues(alpha: 0.10) : Colors.transparent,
+      color: selected ? accent.withValues(alpha: 0.10) : AppColors.transparent,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),

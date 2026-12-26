@@ -21,6 +21,7 @@ import '../../logic/indicators.dart';
 import '../../providers/market_provider.dart';
 import '../widgets/overview_sections.dart';
 import '../widgets/price_chart.dart';
+import '../../../../core/theme/app_colors.dart';
 
 const _indicatorsKey = 'chart_indicators';
 const _candlesKey = 'chart_candlesticks';
@@ -130,7 +131,7 @@ class _StockState extends ConsumerState<AdvancedChartScreen> {
     final item = watched ?? args;
     final overview = ref.watch(overviewProvider(id)).value;
     final candles =
-        ref.watch(candlesProvider((id: id, range: _range)));
+    ref.watch(candlesProvider((id: id, range: _range)));
     final history = candles.value ?? const <Candle>[];
     final price = overview?.ltp ?? item.price;
 
@@ -152,13 +153,13 @@ class _StockState extends ConsumerState<AdvancedChartScreen> {
     }
     final change = price == null || from == null ? null : price - from;
     final tone =
-        (change ?? 0) < 0 ? palette.bearishText : palette.bullishText;
+    (change ?? 0) < 0 ? palette.bearishText : palette.bullishText;
 
     return Scaffold(
       backgroundColor: palette.background,
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         foregroundColor: palette.onGradient,
         title: Text(
           [item.symbol, overview?.exchange ?? '']
@@ -210,8 +211,8 @@ class _StockState extends ConsumerState<AdvancedChartScreen> {
                   if (change != null && from != 0)
                     Text(
                       '${change > 0 ? '+' : ''}${change.toStringAsFixed(2)} '
-                      '(${(change / from! * 100).abs().toStringAsFixed(2)}%)  '
-                      '${_range.apiValue}',
+                          '(${(change / from! * 100).abs().toStringAsFixed(2)}%)  '
+                          '${_range.apiValue}',
                       style: AppTypography.tabularFigures.copyWith(color: tone),
                     ),
                 ],
@@ -270,12 +271,12 @@ class _StockState extends ConsumerState<AdvancedChartScreen> {
   }
 
   Widget _note(String text) => Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(text,
-            textAlign: TextAlign.center,
-            style: AppTypography.bodyMedium
-                .copyWith(color: context.palette.textSecondary)),
-      );
+    padding: const EdgeInsets.all(24),
+    child: Text(text,
+        textAlign: TextAlign.center,
+        style: AppTypography.bodyMedium
+            .copyWith(color: context.palette.textSecondary)),
+  );
 
   Widget _chart(AsyncValue<List<Candle>> candles, WatchInstrument item,
       double? prevClose) {
@@ -366,16 +367,16 @@ class _StockState extends ConsumerState<AdvancedChartScreen> {
               onPressed: history.isEmpty
                   ? null
                   : () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => _FullChart(
-                            candles: history,
-                            candlesticks: _candlesticks,
-                            indicators: _indicators,
-                            intraday: _range.index <= ChartRange.w1.index,
-                          ),
-                        ),
-                      ),
+                context,
+                MaterialPageRoute(
+                  builder: (_) => _FullChart(
+                    candles: history,
+                    candlesticks: _candlesticks,
+                    indicators: _indicators,
+                    intraday: _range.index <= ChartRange.w1.index,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -388,7 +389,7 @@ class _StockState extends ConsumerState<AdvancedChartScreen> {
     return Row(
       children: [
         for (final (i, label)
-            in ['Overview', 'Technicals', 'Position'].indexed)
+        in ['Overview', 'Technicals', 'Position'].indexed)
           Expanded(
             child: InkWell(
               onTap: () => setState(() => _tab = i),
@@ -425,14 +426,14 @@ class _StockState extends ConsumerState<AdvancedChartScreen> {
     final closes = [for (final c in history) c.close];
     final close = closes.last;
     final style =
-        AppTypography.tabularFigures.copyWith(color: palette.textPrimary);
+    AppTypography.tabularFigures.copyWith(color: palette.textPrimary);
 
     Widget row(String name, double? value, String note) => ListTile(
-          dense: true,
-          title: Text(name),
-          subtitle: Text(value == null ? 'Not enough history' : note),
-          trailing: Text(value?.toStringAsFixed(2) ?? '—', style: style),
-        );
+      dense: true,
+      title: Text(name),
+      subtitle: Text(value == null ? 'Not enough history' : note),
+      trailing: Text(value?.toStringAsFixed(2) ?? '—', style: style),
+    );
     String side(double? v) => v == null
         ? ''
         : (close >= v ? 'Price is above' : 'Price is below');
@@ -450,7 +451,7 @@ class _StockState extends ConsumerState<AdvancedChartScreen> {
           padding: const EdgeInsets.all(12),
           child: Text(
               'From the ${_range.apiValue} candles. Information only, '
-              'not advice.',
+                  'not advice.',
               style: AppTypography.bodySmall
                   .copyWith(color: palette.textSecondary)),
         ),
@@ -460,10 +461,10 @@ class _StockState extends ConsumerState<AdvancedChartScreen> {
             r == null
                 ? ''
                 : r >= 70
-                    ? 'Above 70'
-                    : r <= 30
-                        ? 'Below 30'
-                        : 'Between 30 and 70'),
+                ? 'Above 70'
+                : r <= 30
+                ? 'Below 30'
+                : 'Between 30 and 70'),
         row('MACD', m.macd.last,
             'Signal ${m.signal.last?.toStringAsFixed(2) ?? '—'}'),
         row('SMA 20', sma20, side(sma20)),
@@ -478,7 +479,7 @@ class _StockState extends ConsumerState<AdvancedChartScreen> {
   Widget _position(WatchInstrument item) {
     final palette = context.palette;
     final holding =
-        ref.watch(paperProvider).holdingOf(item.instrumentId);
+    ref.watch(paperProvider).holdingOf(item.instrumentId);
     return Column(
       children: [
         if (holding == null)
@@ -538,22 +539,22 @@ class _FullChartState extends State<_FullChart> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: context.palette.background,
-        body: SafeArea(
-          child: Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(48, 8, 12, 8),
-                child: PriceChart(
-                  candles: widget.candles,
-                  candlesticks: widget.candlesticks,
-                  indicators: widget.indicators,
-                  intraday: widget.intraday,
-                ),
-              ),
-              const BackButton(),
-            ],
+    backgroundColor: context.palette.background,
+    body: SafeArea(
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(48, 8, 12, 8),
+            child: PriceChart(
+              candles: widget.candles,
+              candlesticks: widget.candlesticks,
+              indicators: widget.indicators,
+              intraday: widget.intraday,
+            ),
           ),
-        ),
-      );
+          const BackButton(),
+        ],
+      ),
+    ),
+  );
 }

@@ -3,6 +3,7 @@ import '../../model/research/research_call.dart';
 import '../theme/app_colors.dart';
 import 'gradient_card.dart';
 import '../theme/app_text.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 /// Expandable call card for exited AND live calls. Tap the header strip to
 /// show / hide the details (dates, duration / time horizon, reason).
@@ -207,6 +208,14 @@ class ExitedCallCard extends StatelessWidget {
     );
     final url = c.logoUrl;
     if (url == null) return placeholder;
+    if (Uri.tryParse(url)?.path.toLowerCase().endsWith('.svg') ?? false) {
+      return SvgPicture.network(
+        url,
+        fit: BoxFit.contain,
+        placeholderBuilder: (_) => placeholder,
+        errorBuilder: (_, __, ___) => placeholder,
+      );
+    }
     return Image.network(
       url,
       fit: BoxFit.contain,

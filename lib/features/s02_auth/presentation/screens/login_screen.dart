@@ -9,13 +9,6 @@ import '../../providers/auth_provider.dart';
 import '../../../../core/theme/app_text.dart';
 
 /// S02 — Authentication
-///
-///  • ACTIVE   : email + password login, then straight into the app.
-///  • COMMENTED: mobile-number field and phone → OTP flow (kept below so it can be restored later).
-///  • Consent to Terms & Conditions is implied by continuing.
-///
-/// Flow state (email, password, loading, error) lives in [authProvider];
-/// this widget only owns the text controllers and the show/hide toggle.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -72,10 +65,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     FocusScope.of(context).unfocus();
     final ok = await _auth.loginWithPassword();
     if (!mounted || !ok) return;
-    // Straight into the app (no OTP, no personalization step).
+    // Through the splash, which loads home and watchlist data first.
     Navigator.pushNamedAndRemoveUntil(
       context,
-      '/dashboard',
+      '/splash',
           (route) => false,
     );
   }
@@ -157,7 +150,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     //   child: ...
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: Colors.transparent,
+        statusBarColor: AppColors.transparent,
       ),
       child: Scaffold(
         resizeToAvoidBottomInset: false,

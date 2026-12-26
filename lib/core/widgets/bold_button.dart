@@ -41,7 +41,7 @@ class BoldButton extends StatelessWidget {
         fg = AppColors.onBearish;
         break;
       case BoldButtonVariant.outlined:
-        bg = Colors.transparent;
+        bg = AppColors.transparent;
         fg = context.palette.bullishText;
         border = BorderSide(color: context.palette.bullishText, width: 1);
         break;
@@ -63,30 +63,30 @@ class BoldButton extends StatelessWidget {
         onPressed: isLoading ? null : onPressed,
         child: isLoading
             ? SizedBox(
-                height: 20,
-                width: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(fg),
-                ),
-              )
+          height: 20,
+          width: 20,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            valueColor: AlwaysStoppedAnimation<Color>(fg),
+          ),
+        )
             : Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: 18, color: fg),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(
-                    text,
-                    style: AppTypography.titleMedium.copyWith(
-                      color: fg,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 18, color: fg),
+              const SizedBox(width: 8),
+            ],
+            Text(
+              text,
+              style: AppTypography.titleMedium.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w600,
               ),
+            ),
+          ],
+        ),
       ),
     );
   }

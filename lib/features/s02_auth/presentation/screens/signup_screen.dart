@@ -8,12 +8,6 @@ import '../../providers/signup_provider.dart';
 import '../../../../core/theme/app_text.dart';
 
 /// S02 — Sign up ("Tell us more about you")
-///
-/// Flow:  personal details  →  workspace details (personalization)  →  signup  →  login.
-/// The email / mobile OTP steps below are kept but disconnected (not reachable).
-/// Fields: Full Name, Email, Age, Mobile Number, Password, Confirm Password.
-/// State lives in [signupProvider]; this widget only owns the controllers
-/// and the show/hide-password toggles.
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
 
@@ -119,7 +113,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark.copyWith(
-          statusBarColor: Colors.transparent,
+          statusBarColor: AppColors.transparent,
         ),
         child: Scaffold(
           resizeToAvoidBottomInset: false,

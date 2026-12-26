@@ -11,6 +11,7 @@ import '../../../s07_charts/providers/market_provider.dart';
 import '../../logic/paper_engine.dart';
 import '../../providers/paper_provider.dart';
 import '../order_sheet.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// S14 — Paper portfolio: virtual cash, holdings and orders.
 class PaperTradingScreen extends ConsumerWidget {
@@ -65,27 +66,27 @@ class PaperTradingScreen extends ConsumerWidget {
     Color tone(double v) =>
         v < 0 ? palette.bearishText : palette.bullishText;
     final secondary =
-        AppTypography.bodySmall.copyWith(color: palette.textSecondary);
+    AppTypography.bodySmall.copyWith(color: palette.textSecondary);
     final primary =
-        AppTypography.tabularFigures.copyWith(color: palette.textPrimary);
+    AppTypography.tabularFigures.copyWith(color: palette.textPrimary);
 
     Widget stat(String label, String text, [Color? color]) => Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: secondary),
-              FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child:
-                      Text(text, style: primary.copyWith(color: color))),
-            ],
-          ),
-        );
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: secondary),
+          FittedBox(
+              fit: BoxFit.scaleDown,
+              child:
+              Text(text, style: primary.copyWith(color: color))),
+        ],
+      ),
+    );
 
     Widget empty(String text) => Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(text, textAlign: TextAlign.center, style: secondary),
-        );
+      padding: const EdgeInsets.all(32),
+      child: Text(text, textAlign: TextAlign.center, style: secondary),
+    );
 
     return DefaultTabController(
       length: 2,
@@ -93,7 +94,7 @@ class PaperTradingScreen extends ConsumerWidget {
         backgroundColor: palette.background,
         appBar: AppBar(
           flexibleSpace: const GradientHeaderBackground(),
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppColors.transparent,
           foregroundColor: palette.onGradient,
           title: const Text('Paper portfolio'),
           actions: [
@@ -164,7 +165,7 @@ class PaperTradingScreen extends ConsumerWidget {
                             title: Text(h.symbol),
                             subtitle: Text(
                                 '${h.quantity} shares · avg '
-                                '${paperMoney.format(h.averagePrice)}',
+                                    '${paperMoney.format(h.averagePrice)}',
                                 style: secondary),
                             trailing: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -203,26 +204,26 @@ class PaperTradingScreen extends ConsumerWidget {
                             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                             child: Text(
                                 'Limit orders are checked only while the app '
-                                'is open and receives a new price.',
+                                    'is open and receives a new price.',
                                 style: secondary),
                           ),
                         for (final o in account.orders.reversed)
                           ListTile(
                             title: Text(
                                 '${o.isBuy ? 'BUY' : 'SELL'} ${o.symbol} '
-                                '× ${o.quantity}'),
+                                    '× ${o.quantity}'),
                             subtitle: Text(
                                 '${DateFormat('d MMM, h:mm a').format(o.placedAt)}'
-                                ' · ${o.status.name}'
-                                '${o.executedPrice != null ? ' at ${paperMoney.format(o.executedPrice)}' : o.limitPrice != null ? ' · limit ${paperMoney.format(o.limitPrice)}' : ''}',
+                                    ' · ${o.status.name}'
+                                    '${o.executedPrice != null ? ' at ${paperMoney.format(o.executedPrice)}' : o.limitPrice != null ? ' · limit ${paperMoney.format(o.limitPrice)}' : ''}',
                                 style: secondary),
                             trailing: o.status == OrderStatus.pending
                                 ? TextButton(
-                                    onPressed: () => ref
-                                        .read(paperProvider.notifier)
-                                        .cancel(o.id),
-                                    child: const Text('Cancel'),
-                                  )
+                              onPressed: () => ref
+                                  .read(paperProvider.notifier)
+                                  .cancel(o.id),
+                              child: const Text('Cancel'),
+                            )
                                 : null,
                           ),
                       ],

@@ -7,15 +7,6 @@ import '../../providers/onboarding_provider.dart';
 import '../../../../core/theme/app_text.dart';
 
 /// S01 — Splash and Onboarding
-///
-/// Same visual language as the login screen: teal/blue/purple/orange gradient
-/// with a frosted white bottom sheet.
-///
-/// Per brief:
-///  • BOLD logo and tagline; intro slides for market discovery,
-///    strategy building and paper trading.
-///  • Actions: Get started; I already have an account.
-///  • Concise paper-trading and market-risk disclosure.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -64,7 +55,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: Colors.transparent,
+        statusBarColor: AppColors.transparent,
       ),
       child: Scaffold(
         backgroundColor: AppColors.gradientBase,

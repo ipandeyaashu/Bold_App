@@ -17,13 +17,6 @@ import '../../providers/workspace_settings_provider.dart';
 import '../../../../core/theme/app_text.dart';
 
 /// S03 — Workspace Personalization
-///
-/// Per brief:
-///  • Select NSE/BSE, cash, futures and options; watchlists; chart defaults;
-///    language and alerts.
-///  • Set paper capital (example: ₹1,00,000) and beginner/intermediate/advanced
-///    density.
-///  • Explain that a risk questionnaire does not guarantee suitability.
 class PersonalizationScreen extends ConsumerStatefulWidget {
   const PersonalizationScreen({super.key});
 
@@ -199,8 +192,8 @@ class _PersonalizationScreenState
       if (wasLoggedIn && !auth.isLoggedIn) return;
       Navigator.pushNamedAndRemoveUntil(
         context,
-        '/dashboard',
-        (route) => false,
+        wasLoggedIn ? '/splash' : '/dashboard',
+            (route) => false,
       );
     }
   }
@@ -248,7 +241,7 @@ class _PersonalizationScreenState
         backgroundColor: palette.background,
         appBar: AppBar(
           flexibleSpace: const GradientHeaderBackground(),
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppColors.transparent,
           foregroundColor: palette.onGradient,
           iconTheme: IconThemeData(color: palette.onGradient),
           title: Text(
@@ -290,106 +283,106 @@ class _PersonalizationScreenState
                                 ThemeMode.system => 'System',
                               },
                               currentThemeMode == mode,
-                              () => ref
+                                  () => ref
                                   .read(themeModeProvider.notifier)
                                   .setThemeMode(mode),
                             ),
                         ],
                       ),
                       _section('Exchanges'),
-                    _multiChips(['NSE', 'BSE'], _exchanges),
-                    _section('Segments'),
-                    _multiChips(['Cash', 'Futures', 'Options'], _segments),
-                    _section('Watchlists'),
-                    _multiChips(
-                      ['Nifty 50', 'Bank Nifty', 'Sensex', 'My Watchlist'],
-                      _watchlists,
-                    ),
-                    _section('Default Timeframe'),
-                    _singleChips(['1m', '5m', '15m', '1h', '1D'], _timeframe,
-                            (v) => _timeframe = v),
-// NOT IN SIGNUP PAYLOAD (commented, UI hidden): Chart type + Language
-                    // _section('Chart Type'),
-                    // _singleChips(['Candles', 'Line', 'Bars'], _chartType,
-                    // (v) => _chartType = v),
-                    // _section('Language'),
-                    // _singleChips(['English', 'हिन्दी'], _language,
-                    // (v) => _language = v),
-                    _section('Alerts'),
-                    _alertSwitch('Price alerts', _priceAlerts,
-                            (v) => _priceAlerts = v),
-                    _alertSwitch('Strategy signals', _signalAlerts,
-                            (v) => _signalAlerts = v),
-                    _alertSwitch('Paper order updates', _orderAlerts,
-                            (v) => _orderAlerts = v),
-// NOT IN SIGNUP PAYLOAD (commented, UI hidden): Paper Capital + Experience Level
-                    // _section('Virtual Paper Capital'),
-                    // _buildCapital(),
-                    // _section('Experience Level'),
-                    // _singleChips(['Beginner', 'Intermediate', 'Advanced'],
-                    // _density, (v) => _density = v),
-                    // const SizedBox(height: 6),
-                    // Text(
-                    // 'Sets how much detail screens show.',
-                    // style: AppTypography.bodySmall.copyWith(
-                    // color: AppColors.lightTextSoft,
-                    // ),
-                    // ),
-                    const SizedBox(height: 24),
-                    _buildRiskNote(),
-                    if (errorText != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        errorText,
-                        style: AppTypography.bodySmall
-                            .copyWith(color: palette.bearishText),
+                      _multiChips(['NSE', 'BSE'], _exchanges),
+                      _section('Segments'),
+                      _multiChips(['Cash', 'Futures', 'Options'], _segments),
+                      _section('Watchlists'),
+                      _multiChips(
+                        ['Nifty 50', 'Bank Nifty', 'Sensex', 'My Watchlist'],
+                        _watchlists,
                       ),
+                      _section('Default Timeframe'),
+                      _singleChips(['1m', '5m', '15m', '1h', '1D'], _timeframe,
+                              (v) => _timeframe = v),
+// NOT IN SIGNUP PAYLOAD (commented, UI hidden): Chart type + Language
+                      // _section('Chart Type'),
+                      // _singleChips(['Candles', 'Line', 'Bars'], _chartType,
+                      // (v) => _chartType = v),
+                      // _section('Language'),
+                      // _singleChips(['English', 'हिन्दी'], _language,
+                      // (v) => _language = v),
+                      _section('Alerts'),
+                      _alertSwitch('Price alerts', _priceAlerts,
+                              (v) => _priceAlerts = v),
+                      _alertSwitch('Strategy signals', _signalAlerts,
+                              (v) => _signalAlerts = v),
+                      _alertSwitch('Paper order updates', _orderAlerts,
+                              (v) => _orderAlerts = v),
+// NOT IN SIGNUP PAYLOAD (commented, UI hidden): Paper Capital + Experience Level
+                      // _section('Virtual Paper Capital'),
+                      // _buildCapital(),
+                      // _section('Experience Level'),
+                      // _singleChips(['Beginner', 'Intermediate', 'Advanced'],
+                      // _density, (v) => _density = v),
+                      // const SizedBox(height: 6),
+                      // Text(
+                      // 'Sets how much detail screens show.',
+                      // style: AppTypography.bodySmall.copyWith(
+                      // color: AppColors.lightTextSoft,
+                      // ),
+                      // ),
+                      const SizedBox(height: 24),
+                      _buildRiskNote(),
+                      if (errorText != null) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          errorText,
+                          style: AppTypography.bodySmall
+                              .copyWith(color: palette.bearishText),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-              child: Container(
-                height: 48,
-                padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(
-                  color: AppColors.subscribeRing,
-                  borderRadius: BorderRadius.all(Radius.circular(40)),
-                ),
-                child: Material(
-                  color: AppColors.cardDark,
-                  shape: const StadiumBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: signupState.isLoading ? null : _launch,
-                    child: Center(
-                      child: signupState.isLoading
-                          ? SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: palette.onGradient,
-                              ),
-                            )
-                          : context.reusableText(
-                              text: 'Launch Workspace',
-                              role: AppTextRole.heading,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: palette.onGradient,
-                              letterSpacing: 0.3,
-                            ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                child: Container(
+                  height: 48,
+                  padding: const EdgeInsets.all(3),
+                  decoration: const BoxDecoration(
+                    color: AppColors.subscribeRing,
+                    borderRadius: BorderRadius.all(Radius.circular(40)),
+                  ),
+                  child: Material(
+                    color: AppColors.cardDark,
+                    shape: const StadiumBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: signupState.isLoading ? null : _launch,
+                      child: Center(
+                        child: signupState.isLoading
+                            ? SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: palette.onGradient,
+                          ),
+                        )
+                            : context.reusableText(
+                          text: 'Launch Workspace',
+                          role: AppTextRole.heading,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: palette.onGradient,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -404,7 +397,7 @@ class _PersonalizationScreenState
   Widget _chip(String label, bool selected, VoidCallback onTap) {
     final palette = context.palette;
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),

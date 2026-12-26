@@ -3,6 +3,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/theme_palette.dart';
 import '../../../../core/widgets/bold_card.dart';
 import '../../../../core/widgets/gradient_background.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// S11 — F&O Options Trade Desk & Chain
 class OptionsDeskScreen extends StatelessWidget {
@@ -14,7 +15,7 @@ class OptionsDeskScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         foregroundColor: palette.onGradient,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,7 +60,7 @@ class OptionsDeskScreen extends StatelessWidget {
   Widget _buildStrikeRow(BuildContext context, String cePrice, String strike, String pePrice, {bool isAtm = false}) {
     final palette = context.palette;
     return Container(
-      color: isAtm ? palette.elevatedSurface : Colors.transparent,
+      color: isAtm ? palette.elevatedSurface : AppColors.transparent,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,

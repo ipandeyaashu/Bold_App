@@ -12,6 +12,7 @@ import '../../../../core/widgets/top_snackbar.dart';
 import '../../../../model/algo/algo_models.dart';
 import '../../../s08_scanner/providers/scanner_provider.dart';
 import '../../providers/algo_provider.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// Create / Edit Algo screen (S12): linked scanner + direction + quantity only.
 class AlgoFormScreen extends ConsumerStatefulWidget {
@@ -56,11 +57,11 @@ class _AlgoFormScreenState extends ConsumerState<AlgoFormScreen> {
   }
 
   InputDecoration _decoration(
-    BuildContext context,
-    String label, {
-    String? hint,
-    String? fieldKey,
-  }) {
+      BuildContext context,
+      String label, {
+        String? hint,
+        String? fieldKey,
+      }) {
     final palette = context.palette;
     return InputDecoration(
       labelText: label,
@@ -134,7 +135,7 @@ class _AlgoFormScreenState extends ConsumerState<AlgoFormScreen> {
         backgroundColor: palette.background,
         appBar: AppBar(
           flexibleSpace: const GradientHeaderBackground(),
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppColors.transparent,
           foregroundColor: palette.onGradient,
           title: Text(_isEdit ? 'Edit Algo' : 'Create Algo'),
         ),
@@ -220,7 +221,7 @@ class _AlgoFormScreenState extends ConsumerState<AlgoFormScreen> {
                       ],
                       onChanged: (v) => setState(() => _scannerId = v),
                       validator: (v) =>
-                          v == null ? 'Please select a scanner.' : null,
+                      v == null ? 'Please select a scanner.' : null,
                     ),
                     const SizedBox(height: 16),
                     Text('Direction', style: AppTypography.labelSmall),

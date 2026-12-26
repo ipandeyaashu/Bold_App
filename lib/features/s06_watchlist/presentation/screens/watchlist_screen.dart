@@ -11,6 +11,7 @@ import '../../providers/watchlist_provider.dart';
 import '../widgets/watchlist_widgets.dart';
 import 'watchlist_detail_screen.dart';
 import 'watchlist_search_screen.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// S06 — "All watchlists" and the tabs of pinned watchlists.
 class WatchlistScreen extends ConsumerWidget {
@@ -189,7 +190,7 @@ class _AllWatchlists extends ConsumerWidget {
               leading: Badge(
                 alignment: Alignment.bottomRight,
                 isLabelVisible: !unpinned.contains(w.id),
-                backgroundColor: Colors.transparent,
+                backgroundColor: AppColors.transparent,
                 label: Icon(
                   Icons.push_pin,
                   size: 14,

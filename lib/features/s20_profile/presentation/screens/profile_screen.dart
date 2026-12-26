@@ -1206,9 +1206,9 @@ class _PillButton extends StatelessWidget {
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: active
-                  ? (activeColor != null ? Colors.white : palette.surface)
+                  ? (activeColor != null ? AppColors.white : palette.surface)
                   : (activeColor != null
-                  ? Colors.white70
+                  ? AppColors.white70
                   : palette.textDisabled),
             ),
           ),

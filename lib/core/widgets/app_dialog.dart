@@ -113,7 +113,7 @@ class AppDialogShell extends StatelessWidget {
 
     return Dialog(
       backgroundColor: palette.surface,
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: AppColors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       child: SingleChildScrollView(
@@ -227,22 +227,22 @@ class AppDialogButton extends StatelessWidget {
           child: Center(
             child: loading
                 ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: fg,
-                    ),
-                  )
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: fg,
+              ),
+            )
                 : Text(
-                    text,
-                    style: appTs(
-                      role: AppTextRole.body,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: fg,
-                    ),
-                  ),
+              text,
+              style: appTs(
+                role: AppTextRole.body,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+            ),
           ),
         ),
       ),

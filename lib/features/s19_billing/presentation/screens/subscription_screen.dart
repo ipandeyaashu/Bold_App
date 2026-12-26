@@ -223,12 +223,12 @@ class _SectionHeading extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
       child: context.reusableText(
-          text: text,
-          fontSize: 17,
-          fontWeight: FontWeight.w700,
-          role: AppTextRole.heading,
-          color: context.palette.textPrimary,
-        ),
+        text: text,
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+        role: AppTextRole.heading,
+        color: context.palette.textPrimary,
+      ),
     );
   }
 }
@@ -248,13 +248,13 @@ class _PlansError extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             context.reusableText(
-                text:  message,
-                textAlign: TextAlign.center,
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
-                role: AppTextRole.body,
-                color: palette.textSecondary,
-              ),
+              text:  message,
+              textAlign: TextAlign.center,
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
+              role: AppTextRole.body,
+              color: palette.textSecondary,
+            ),
 
             const SizedBox(height: 8),
             TextButton(onPressed: onRetry, child: const Text('Try again')),
@@ -331,7 +331,7 @@ class _PlanCard extends StatelessWidget {
           border: Border.all(
             color: selected
                 ? accentText
-                : (isDark ? palette.border : Colors.transparent),
+                : (isDark ? palette.border : AppColors.transparent),
             width: isDark ? 1.5 : 2,
           ),
         ),
@@ -389,10 +389,10 @@ class _PlanCard extends StatelessWidget {
                                   Flexible(
                                     child: context.reusableText(
                                       text: _planTitle(plan),
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                        role: AppTextRole.heading,
-                                        color: palette.textPrimary,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      role: AppTextRole.heading,
+                                      color: palette.textPrimary,
                                     ),
                                   ),
                                 ],
@@ -418,37 +418,37 @@ class _PlanCard extends StatelessWidget {
                             : plan.code == null
                             ? const SizedBox.shrink()
                             : context.reusableText(
-                            text: 'Code: ${plan.code}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            role: AppTextRole.body,
-                            color: accentText,
-                          ),
+                          text: 'Code: ${plan.code}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          role: AppTextRole.body,
+                          color: accentText,
                         ),
+                      ),
 
                       // Struck-through price only when there is a discount.
                       if (plan.hasDiscount) ...[
                         context.reusableText(
-                            text: '₹${plan.listPriceText}',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w400,
-                            role: AppTextRole.body,
-                            color: subText,
-                            decoration: TextDecoration.lineThrough,
-                            decorationColor: palette.bearish,
-                          ),
+                          text: '₹${plan.listPriceText}',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                          role: AppTextRole.body,
+                          color: subText,
+                          decoration: TextDecoration.lineThrough,
+                          decorationColor: palette.bearish,
+                        ),
 
                         const SizedBox(width: 6),
                       ],
                       context.reusableText(
                         text: '₹${plan.priceText}',
-                          fontSize: 24,
-                          fontWeight: FontWeight.w600,
-                          role: AppTextRole.heading,
-                          color: palette.textPrimary,
-                          height: 1.0,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600,
+                        role: AppTextRole.heading,
+                        color: palette.textPrimary,
+                        height: 1.0,
                       ),
                     ],
                   ),
@@ -588,8 +588,8 @@ class _CheckoutBar extends StatelessWidget {
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
                 role: AppTextRole.body,
-                  color: palette.textPrimary,
-                ),
+                color: palette.textPrimary,
+              ),
 
               const Spacer(),
               Container(
@@ -600,11 +600,11 @@ class _CheckoutBar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(7),
                 ),
                 child: context.reusableText(
-                    text:  plan.segment,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    role: AppTextRole.body,
-                    color: segmentColor,
+                  text:  plan.segment,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  role: AppTextRole.body,
+                  color: segmentColor,
                 ),
               ),
             ],
@@ -614,21 +614,21 @@ class _CheckoutBar extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               context.reusableText(
-                  text: '₹${plan.priceText}',
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  role: AppTextRole.heading,
-                  color: palette.textPrimary,
+                text: '₹${plan.priceText}',
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                role: AppTextRole.heading,
+                color: palette.textPrimary,
               ),
               if (plan.hasDiscount) ...[
                 const SizedBox(width: 8),
                 context.reusableText(
-                    text:  '₹${plan.listPriceText}',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                    role: AppTextRole.body,
-                    color: palette.textSecondary,
-                    decoration: TextDecoration.lineThrough,
+                  text:  '₹${plan.listPriceText}',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
+                  role: AppTextRole.body,
+                  color: palette.textSecondary,
+                  decoration: TextDecoration.lineThrough,
                 ),
               ],
               const Spacer(),
@@ -657,11 +657,11 @@ class _CheckoutBar extends StatelessWidget {
                     ),
                   )
                       : context.reusableText(
-                      text:  subscribed ? 'You are subscribed' : 'Subscribe Now',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      role: AppTextRole.heading,
-                      color: onButton,
+                    text:  subscribed ? 'You are subscribed' : 'Subscribe Now',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    role: AppTextRole.heading,
+                    color: onButton,
                   ),
                 ),
               ),

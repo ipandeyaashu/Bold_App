@@ -8,6 +8,7 @@ import '../../../../core/widgets/gradient_background.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../../model/calls/call_models.dart';
 import '../../providers/calls_provider.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// Call Detail screen (S15) showing rationale, time horizon, legs, and instrument lookup.
 class CallDetailScreen extends StatelessWidget {
@@ -25,7 +26,7 @@ class CallDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         foregroundColor: palette.onGradient,
         title: Text(call.symbol),
       ),
@@ -214,9 +215,9 @@ class CallDetailScreen extends StatelessWidget {
                           context,
                           call.status == CallStatus.exited ? 'Exit' : 'Current',
                           (call.status == CallStatus.exited
-                                      ? leg.exitPrice
-                                      : leg.currentPrice) ==
-                                  null
+                              ? leg.exitPrice
+                              : leg.currentPrice) ==
+                              null
                               ? '—'
                               : '₹${(call.status == CallStatus.exited ? leg.exitPrice : leg.currentPrice)!.toStringAsFixed(2)}',
                         ),
@@ -233,11 +234,11 @@ class CallDetailScreen extends StatelessWidget {
   }
 
   Widget _infoCol(
-    BuildContext context,
-    String label,
-    String value,
-    Color color,
-  ) {
+      BuildContext context,
+      String label,
+      String value,
+      Color color,
+      ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -255,11 +256,11 @@ class CallDetailScreen extends StatelessWidget {
   }
 
   Widget _priceCol(
-    BuildContext context,
-    String label,
-    String value, {
-    Color? color,
-  }) {
+      BuildContext context,
+      String label,
+      String value, {
+        Color? color,
+      }) {
     final palette = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

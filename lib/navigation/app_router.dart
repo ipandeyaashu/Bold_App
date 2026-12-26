@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'main_scaffold.dart';
 import '../core/widgets/coming_soon_screen.dart';
+import '../features/s01_onboarding/presentation/screens/app_splash_screen.dart';
 import '../features/s01_onboarding/presentation/screens/splash_screen.dart';
 import '../features/s02_auth/presentation/screens/login_screen.dart';
 import '../features/s02_auth/presentation/screens/forgot_password_screen.dart';
@@ -25,6 +26,7 @@ class AppRouter {
   AppRouter._();
 
   static Map<String, WidgetBuilder> get routes => {
+    '/splash': (context) => const AppSplashScreen(),
     '/': (context) => const SplashScreen(),
     '/login': (context) => const LoginScreen(),
     '/signup': (context) => const SignupScreen(),

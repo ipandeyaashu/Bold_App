@@ -11,6 +11,7 @@ import '../../../../core/widgets/gradient_background.dart';
 import '../../../../core/widgets/top_snackbar.dart';
 import '../../../../model/scanner/scanner_models.dart';
 import '../../providers/scanner_provider.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// Create / Edit Scanner screen (S08) with strictly the 12 API-allowed criteria fields.
 class ScannerFormScreen extends ConsumerStatefulWidget {
@@ -93,11 +94,11 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
   }
 
   InputDecoration _decoration(
-    BuildContext context,
-    String label, {
-    String? hint,
-    String? fieldKey,
-  }) {
+      BuildContext context,
+      String label, {
+        String? hint,
+        String? fieldKey,
+      }) {
     final palette = context.palette;
     return InputDecoration(
       labelText: label,
@@ -144,7 +145,7 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
           ? null
           : _symbolContainsC.text.trim(),
       underlyingSymbol: _segment == ScannerSegment.fo &&
-              _underlyingC.text.trim().isNotEmpty
+          _underlyingC.text.trim().isNotEmpty
           ? _underlyingC.text.trim()
           : null,
       optionType: _segment == ScannerSegment.fo ? _optionType : null,
@@ -200,7 +201,7 @@ class _ScannerFormScreenState extends ConsumerState<ScannerFormScreen> {
         backgroundColor: palette.background,
         appBar: AppBar(
           flexibleSpace: const GradientHeaderBackground(),
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppColors.transparent,
           foregroundColor: palette.onGradient,
           title: Text(_isEdit ? 'Edit Scanner' : 'Create Scanner'),
         ),

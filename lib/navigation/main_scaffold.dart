@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/s04_dashboard/providers/home_provider.dart';
 import '../features/s09_research/providers/research_provider.dart';
+import '../features/s06_watchlist/providers/watchlist_provider.dart';
 import 'main_tab_provider.dart';
 import '../core/theme/app_system_ui.dart';
 import '../core/theme/theme_palette.dart';
@@ -42,6 +43,9 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
     final palette = context.palette;
     final currentIndex = ref.watch(mainTabProvider);
     final drawerOpen = ref.watch(drawerOpenProvider);
+    // Keeps the data loaded by the splash alive while the dashboard is open.
+    ref.listen(homeProvider, (_, __) {});
+    ref.listen(watchlistsProvider, (_, __) {});
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppSystemUi.styleFor(context),
       child: Scaffold(

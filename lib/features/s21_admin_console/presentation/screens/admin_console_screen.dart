@@ -16,7 +16,7 @@ class AdminConsoleScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         foregroundColor: palette.onGradient,
         title: const Text('Admin & Compliance Console'),
       ),

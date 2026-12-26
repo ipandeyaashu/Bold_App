@@ -15,13 +15,10 @@ class BoldApp extends ConsumerStatefulWidget {
 class _BoldAppState extends ConsumerState<BoldApp> with WidgetsBindingObserver {
   final _navigatorKey = GlobalKey<NavigatorState>();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
-  late final String _initialRoute;
 
   @override
   void initState() {
     super.initState();
-    _initialRoute =
-    ref.read(authRepositoryProvider).isLoggedIn ? '/dashboard' : '/';
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkSession());
   }
@@ -52,16 +49,14 @@ class _BoldAppState extends ConsumerState<BoldApp> with WidgetsBindingObserver {
     final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp(
-      title: 'BOLD Trading Platform',
+      title: 'TICAR',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _messengerKey,
-      initialRoute: _initialRoute,
-      // Prevent Flutter from splitting '/dashboard' into ['/', '/dashboard'],
-      // which previously pushed SplashScreen underneath the logged-in dashboard.
+      initialRoute: '/splash',
       onGenerateInitialRoutes: (initialRoute) {
         final builder = AppRouter.routes[initialRoute] ?? AppRouter.routes['/']!;
         return [

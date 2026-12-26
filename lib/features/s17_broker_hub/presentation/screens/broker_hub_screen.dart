@@ -25,7 +25,7 @@ class BrokerHubScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         flexibleSpace: const GradientHeaderBackground(),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         foregroundColor: palette.onGradient,
         title: const Text('Broker Connection Hub'),
       ),
